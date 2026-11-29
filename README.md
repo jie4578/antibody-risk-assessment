@@ -1,394 +1,97 @@
-# Antibody Research Decision-Support Workbench
+# BioResearch Workbench
 
-**v4.1.0rc2 — release candidate** · local-first antibody sequence, evidence, and experimental-property research workbench
+**生物科研决策支持工作台 · 4.1.0rc2 候选版**
 
-Target stable release: v4.1.0; not yet published. The historical v4.0.0 tag
-is unchanged. See the [candidate release notes](docs/RELEASE_NOTES_V4_1.md)
-for the scientific version boundary and qualified environment scope.
+面向抗体与蛋白质工程研究的本地优先桌面工作台，整合序列规则、动力学计算、独立实验报告、文献证据、人工案例记录和综合报告。用于科研辅助和人工决策，不用于临床诊断，不替代实验验证。
 
-Desktop defaults to Simplified Chinese. Windows delivery tooling is available
-in source; **no public installer release is available yet**. Check CI for the
-exact source commit; a source CI pass does not qualify clean Windows installation.
-The existing public screenshots show the older English interface.
-See [Chinese Desktop](docs/DESKTOP_ZH_CN.md),
-[deployment checks](docs/ML_DEPLOYMENT_CHECKLIST.md) and the
-[current release gate](docs/RELEASE_READINESS_2026-11-05.md).
+[English](README.en.md) · [中文手册](docs/product/USER_GUIDE_ZH_CN.md) · [合成演练](docs/product/DEMO_WALKTHROUGH.md) · [交付状态](docs/product/DELIVERY_STATUS.md) · [作品集](docs/product/PROJECT_PORTFOLIO.md)
 
-This project supports antibody research workflows that combine sequence
-liability screening, local experimental-property model estimates, mutation
-hypothesis comparison, literature evidence, structured research summaries,
-and controlled AI explanation. It is decision support for human and wet-lab
-review, not an autonomous scientific decision-maker.
+![真实 Windows EXE：合成序列分析](docs/product/images/sequence.jpg)
 
-![Single sequence liability analysis](docs/images/v4/01-single-analysis.png)
+*截图来自实际候选 EXE 的正常 Windows 窗口。使用合成数据，路径区域按[素材说明](docs/product/images/PROVENANCE.md)处理。没有生成虚假 UI。*
 
-## Protein Engineering — independent data and initial-rate foundation
+## 八个页面
 
-The same PySide6 Desktop now has a **蛋白质工程 / Protein Engineering** entry.
-Phase A integrates the Phase 0 documents and nine blank templates. The initial
-Phase B foundation provides local SQLite migrations, target/variant/sample/batch
-records, validated CSV/XLSX preview/import, original-byte snapshots and SHA256
-provenance. Phase B.1 audits scientific data integrity and adds lossless local export.
-Phase C.1 adds explicitly windowed time-course slopes, blank correction, optional
-documented product calibration, conditional standard errors and QC. It does not
-establish biochemical initial-rate validity or run predictions/model training.
+| 页面（导航顺序） | 已实现能力 | 使用边界 |
+| --- | --- | --- |
+| 单条分析 | 序列检查、PTM/化学稳定性规则位点、规则评分、简化 CDR 区域 | 主要规则输入为 VH；固定位置标记不是自动 IMGT/Kabat 编号 |
+| 批量分析 | CSV/XLSX/FASTA、字段映射、批量规则分析、CSV/XLSX 导出 | 必须核对 ID 与链映射 |
+| 突变 | 指定替换、比较规则命中与计算分数 | 分数变化不证明实测稳定性或亲和力改善 |
+| 文献 | 用户明确发起的 Europe PMC/PubMed 检索 | 联网，检索词会发送至服务；不同于第八页离线阅读 |
+| AI 助手 | 结果摘要及可选 Provider 解释 | 真实 Provider 需显式配置；Mock 不是实际 LLM，解释不是已验证事实 |
+| 设置 | Provider 配置、可选 ML 部署检查 | 不默认训练、下载模型或调用服务 |
+| 蛋白质工程 | SQLite v3、来源审计、C.1 初始速率、**C.2A Michaelis–Menten 条件拟合**、曲线/残差及本地报告 | NOT_ESTABLISHED 保留；拟合不验证机制 |
+| 科研工作流 | BioLab 只读结果、文献严格阅读、人工关联、本地案例保存/恢复、Markdown/DOCX | 历史需显式重接来源及重新确认关联；不自动执行外部引擎 |
 
-- [Actual implemented scope and limitations](docs/protein_engineering/FOUNDATION_STATUS.md)
-- [Scientific data audit](docs/protein_engineering/PHASE_B1_DATA_AUDIT.md)
-- [Initial-rate workflow and limitations](docs/protein_engineering/PHASE_C1_INITIAL_RATE_IMPLEMENTATION.md)
-- [Original six-stage roadmap](docs/PROTEIN_ENGINEERING_ROADMAP.md)
-- [Data intake](docs/protein_engineering/PHASE0_DATA_INTAKE.md),
-  [dictionary](docs/protein_engineering/DATA_DICTIONARY.md),
-  [analysis requirements](docs/protein_engineering/ANALYSIS_REQUIREMENTS.md)
-- [Blank CSV templates](docs/protein_engineering/templates/)
+![真实 C.2A 拟合和残差](docs/product/images/kinetics.jpg)
 
-The original antibody workflows, scientific rules, frozen models and validation
-results remain separate. The original Phase 1 is only partly implemented;
-Enzyme analysis is only partly implemented; Michaelis–Menten, AI validation,
-structure analysis and DBTL remain planned. No real enzyme measurements are assumed.
-No new release is published by this integration.
+*独立的合成酶数据：Km=20 µM，Vmax=5 µM/min。不是抗体或 ELISA 样品；桌面未计算参数区间。*
 
-## Windows Desktop — ordinary users
+## 三项目整合关系
 
-**Candidate installer in local preparation; no public installer download yet.**
-The intended file is `AntibodyResearchWorkbench-4.1.0rc2-Windows-x64-Setup.exe`.
-After approval, users will install through a graphical wizard and launch from
-the Start menu, without installing Python, opening PowerShell or using pip.
-Do not download an unrelated installer or assume the v4.0.0 Release has it.
+- **Antibody Risk Assessment（本仓库）**：主桌面、序列规则、蛋白质工程计算、案例与报告。
+- **[BioLab-Copilot](https://github.com/jie4578/BioLab-Copilot)**：在独立环境计算，主程序只读接入已有 manifest 和报告。参考 0.1.0，提交 `dcc7ac4a9accae4a03ad7857950169e0f2ed640c`。
+- **[Local Literature Evidence Assistant](https://github.com/jie4578/local-literature-evidence-assistant)**：独立生成文献结果，工作台读取 schema v2 批次、文档与引文物理页码。参考 v0.4 预览，提交 `99ac4a54de687239b68b57ace19b24ecb32c6269`。
 
-Read the [Windows installation guide](docs/INSTALL_WINDOWS.md),
-[current delivery evidence](docs/RELEASE_DELIVERY_2026-11-07.md) and
-[release acceptance gates](docs/WINDOWS_DELIVERY_ACCEPTANCE.md).
-Target: Windows 10/11 x64. Clean-OS qualification and current-commit CI must be
-completed separately before stable release; local build success is insufficient.
+两个外部引擎没有整体嵌入 Windows EXE。BioLab 的 Python 3.11–3.13、NumPy <2.5 合同与当前 Windows 构建环境不同，不强行统一依赖。**MERGE-02A 自动执行保持冻结**。[架构与可信边界](docs/product/SYSTEM_ARCHITECTURE.md)
 
-| Base Desktop installer | Optional advanced ML |
-|---|---|
-| Sequence/rule screening, CSV/XLSX/FASTA batch workflows, mutation rule comparison, deterministic summary | Separate frozen models, independently trusted manifest SHA256, runtime dependencies and frozen ESM2 cache required |
-| Literature retrieval needs network; AI explanation needs explicit Provider setup/action | Base exe intentionally excludes torch/transformers; selecting a model directory does not install them |
-| No model or Python setup required for base workflows | Deployment status is visible in Settings; a separately qualified source ML environment is currently required |
+![实际 BioLab 只读指标](docs/product/images/biolab.jpg)
 
-**Developers:** [source installation](#developer-installation--windows-powershell)
-remains supported. CLI and Gradio source workflows have not been removed.
+## 快速开始
 
-## What it does
+### 开发者源码安装与启动
 
-- **Single Analysis**: single-chain rule screening of the first sequence
-  input, PTM/chemical-liability scanning, and deterministic scoring. The
-  separate VL partner is used for paired ML estimates only. Desktop CDR
-  regions use fixed sequence indices, without automatic antibody numbering.
-- **Batch Analysis**: CSV, XLSX, and FASTA import with flexible column mapping,
-  chain inference, per-chain analysis, and CSV/XLSX export.
-- **Mutation Workspace**: validate a mutation, compare original and mutant
-  rule findings, and inspect arithmetic ML estimate deltas.
-- **Literature Evidence**: Europe PMC/PubMed search, relevance labeling,
-  evidence provenance, and citation-identifier validation.
-- **Experimental ML Estimates**: local ESM2-based HIC and frozen benchmark
-  composite estimates when local model artifacts are prepared.
-- **Research Decision Summary**: deterministic aggregation of already-produced
-  evidence with fingerprints and stale-state protection.
-- **Controlled AI Research Copilot**: an explicit, asynchronous explanation
-  layer grounded in the current Research Decision Summary.
-- **Provider compatibility**: DeepSeek, OpenAI, OpenAI-compatible endpoints,
-  Ollama, and Mock backends.
-
-## Scientific scope and boundaries
-
-The rule engine identifies predefined sequence liabilities such as
-deamidation, isomerization, oxidation, N-glycosylation motifs, and selected
-heuristic candidates. The calculated rule score is a prioritization score:
-
-> **Higher calculated score = lower calculated rule penalty.**
-
-It is not a probability, experimental measurement, global developability
-score, clinical predictor, efficacy predictor, affinity predictor, or wet-lab
-replacement. CDR weighting and heuristic PTM candidates remain computational
-rules and require experimental verification.
-
-This candidate includes audit fixes introducing the explicit `overlap_v2` rule version for
-overlapping N-glycosylation candidates. Historical RULE48 validation remains
-pinned to `frozen_v1`; the scoring formula and stored benchmark results are
-unchanged. See [the audit repair notes](docs/AUDIT_REMEDIATION.md).
-
-The ESM2 models estimate selected experimental properties from a frozen,
-internal AIntibody benchmark. Rule findings and ML estimates are separate
-evidence layers; the product does not create an overall combined score.
-
-## Developer installation — Windows PowerShell
-
-The previously qualified Windows x64 base-Desktop profile used official,
-standard-GIL CPython **3.14.8** in a fresh venv. Package compatibility still starts at
-Python 3.10; that is not qualification of every patch, platform or optional
-extra. The base-Desktop result does not qualify `[dl]`/ESM2 model loading.
-Use a PowerShell terminal:
+示例使用已验收源码 CI 中的 CPython 3.12。首次安装会下载依赖；本轮没有执行依赖安装。
 
 ```powershell
 git clone https://github.com/jie4578/antibody-risk-assessment.git
 cd antibody-risk-assessment
-py -3.14 -c "import sys; print(sys.version)"
-py -3.14 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install ".[desktop]"
-python -m desktop.main
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".[desktop]"
+.\.venv\Scripts\python.exe -m desktop.main
 ```
 
-The older exact-patch acceptance record is not a recommendation to stay on
-an old patch indefinitely, nor proof that this rc2 artifact is already
-qualified. The rc2 release gate records its actual interpreter and results.
-If `py` does not list your installed Python, use its actual executable path
-with `-m venv .venv`; do not change Anaconda or the system PATH to work around it.
+无需全局修改 PowerShell 执行策略。桌面入口另声明为 `antibody-workbench`。项目要求 Python >=3.10，源码 CI 矩阵为 3.10/3.11/3.12；其他运行和打包环境需分别核验。desktop 依赖包含 python-docx；缺少它时 DOCX 明确报错，Markdown 仍可用。
 
-Provider configuration is optional. Rule analysis, batch analysis, mutation
-rule comparison, literature retrieval, and local summaries do not require an
-AI-provider key. To enable the optional Provider/Agent path, install the
-corresponding extras and configure credentials locally, never in Git:
+### 合成案例
 
-```powershell
-python -m pip install ".[agent]"
-```
+使用[公开合成材料](docs/product/demo/README.md)按[标准演练](docs/product/DEMO_WALKTHROUGH.md)操作：序列分析 → BioLab 报告 → 文献证据 → 人工关联 → 保存 → 重启重接来源 → 报告。无需 API Key、外部引擎执行或模型训练。
 
-For the local ESM2 workflow, install the optional ML/ESM2 dependencies:
+### 可选 Provider 与 ML
 
-```powershell
-python -m pip install ".[dl]"
-```
+真实 Provider 在“设置”中显式配置后才请求，核对发送内容、服务条款及费用；不把密钥写入代码、案例或截图。离线 Mock 仅供演示。见[AI 功能边界](docs/AI_RESEARCH_COPILOT.md)。
 
-Installing extras does not deploy a usable frozen ML model. Obtain authorized
-existing artifacts and an independently trusted manifest digest; see the
-[deployment checklist](docs/ML_DEPLOYMENT_CHECKLIST.md). Ordinary users must
-not run `validation/run_build_deployment_models.py` to repair installation:
-it fits estimators and is a maintainer-only research reconstruction workflow.
-The separate required local files are:
+本地 ML 是独立可选部署，需要可信产物、相容依赖及实际推理验收；不是基础冻结程序的默认能力。静态 READY 不证明推理或科学有效性。普通用户无需运行训练脚本。见[ML 部署清单](docs/ML_DEPLOYMENT_CHECKLIST.md)。
 
-- `artifacts/ml_models/hic_esm2_v1.joblib`
-- `artifacts/ml_models/developability_esm2_v1.joblib`
-- `artifacts/ml_models/model_manifest.json`
+## 验收状态（2026-11-28）
 
-The builder does not use the frozen TEST rows. The raw validation datasets,
-embedding files, and model binaries are not shipped as ordinary Desktop
-release files; maintainers need the corresponding local validation bundle to
-rebuild them. The build is reproducible and records artifact hashes in the
-manifest.
-
-The frozen ESM2 representation is
-`facebook/esm2_t30_150M_UR50D` at revision
-`a695f6045e2e32885fa60af20c13cb35398ce30c`. The first live ESM2 load may
-download weights into the Hugging Face cache, so network access can be needed
-once. Subsequent cached inference is local. CUDA is optional; CPU fallback and
-the frozen float32 representation are supported. No inference-speed guarantee
-is made.
-
-## Current workflow
-
-```text
-Paired VH/VL
-    ↓
-Sequence Liability Screening
-    ↓
-Experimental ML Estimates
-    ↓
-Mutation Hypothesis Comparison
-    ↓
-Literature Evidence
-    ↓
-Research Decision Summary
-    ↓
-Controlled AI Research Copilot
-    ↓
-Human / Experimental Decision
-```
-
-Batch Analysis is a parallel screening workflow for many antibody records;
-its outputs do not silently become evidence for another open analysis.
-
-## Desktop Workflow / Screenshots
-
-The public captures below use synthetic/reference demo data and show real
-Desktop workflows. They are documentation assets, not scientific claims.
-
-<table>
-<tr>
-<td><a href="docs/images/v4/01-single-analysis.png"><img src="docs/images/v4/01-single-analysis.png" alt="Single sequence liability analysis" width="360"></a><br>Single sequence liability analysis</td>
-<td><a href="docs/images/v4/05-experimental-ml-estimates.png"><img src="docs/images/v4/05-experimental-ml-estimates.png" alt="Local experimental ML estimates" width="360"></a><br>Local experimental ML estimates</td>
-</tr>
-<tr>
-<td><a href="docs/images/v4/06-mutation-ml-comparison.png"><img src="docs/images/v4/06-mutation-ml-comparison.png" alt="Mutation hypothesis comparison" width="360"></a><br>Mutation hypothesis comparison</td>
-<td><a href="docs/images/v4/07-research-decision-summary.png"><img src="docs/images/v4/07-research-decision-summary.png" alt="Deterministic Research Decision Summary" width="360"></a><br>Deterministic Research Decision Summary</td>
-</tr>
-<tr>
-<td><a href="docs/images/v4/08-ai-research-copilot.png"><img src="docs/images/v4/08-ai-research-copilot.png" alt="Controlled AI Research Copilot" width="360"></a><br>Controlled AI Research Copilot — built-in Mock provider used for deterministic public demo</td>
-</tr>
-</table>
-
-The complete public workflow set is listed in the
-[`v4.0 Demo Walkthrough`](docs/V4_DEMO_WALKTHROUGH.md), including Batch
-Analysis and Literature Evidence.
-
-## Production architecture
-
-```mermaid
-flowchart TD
-    Input[VH / VL] --> Rules[Rule Engine]
-    Input --> ESM[Local ESM2 ML Runtime]
-    Input --> Mutation[Mutation Workspace]
-    Input --> Batch[Batch Analysis]
-    Rules --> Summary[ResearchDecisionSummary]
-    ESM --> Summary
-    Mutation --> Summary
-    Batch --> Human[Human Review]
-    Literature[Literature APIs] --> Summary
-    Summary --> Copilot[Controlled AI Research Copilot]
-    Copilot --> Human
-    Providers[Provider Compatibility Layer] --> Copilot
-```
-
-Validation is separate from ordinary Desktop inference:
-
-```mermaid
-flowchart LR
-    Public[Jain / AIntibody] --> Features[Frozen rule features]
-    Features --> Retrospective[Retrospective validation]
-    Retrospective --> Benchmark[Frozen ML benchmark]
-    Benchmark --> Sealed[One-time sealed TEST evaluation]
-    Sealed --> Deployment[Deployment-model definition]
-```
-
-Validation datasets are not required for ordinary Desktop inference after
-deployment artifacts have been built.
-
-### Module map
-
-| Area | Main responsibility |
+| 层级 | 实际状态 |
 | --- | --- |
-| `core.py` | Sequence validation, CDR annotation, liability/PTM scanning, mutation rescan |
-| `scoring.py` | Deterministic rule-based prioritization score |
-| `input_parser.py`, `batch_analysis.py` | Batch input normalization and per-chain analysis |
-| `desktop/` | PySide6 Desktop workflow, state, workers, adapters, and evidence views |
-| `ml_inference/` | Lazy local inference for the frozen ESM2 deployment models |
-| `literature/` | Europe PMC/PubMed evidence retrieval, relevance, and citation validation |
-| `agent/` | Provider abstraction, tool calling, fact boundaries, and orchestration |
-| `validation/` | Isolated dataset, benchmark, and reproducibility code; not product logic |
+| main 源码 CI | 基线 `b7c144e9b60b17abc0d49e66ed8741464fb3bca7`；[Run 46144252223](https://github.com/jie4578/antibody-risk-assessment/actions/runs/46144252223) 六项常规作业成功，Training/Live opt-in 跳过 |
+| 本机冻结 onedir | 八页、SciPy C.1/C.2A/chi2、双进程案例恢复、Markdown/DOCX 有实际验收；本轮补拍正常 GUI |
+| 候选规格 | 252.199 MiB、1316 文件，仅适用于已验收候选 |
+| Setup 编译 | 74.586 MiB，成功、未签名，未完成安装卸载验收 |
+| 干净 Windows 10/11 | 未验收 |
+| 公开二进制分发 | **不允许**：最终许可及客户端验收未完成；不提供候选下载 |
 
-## Local versus network behavior
+[完整交付状态及发行阻断](docs/product/DELIVERY_STATUS.md)。源码 CI、本机候选、Setup 编译和公开发行分别管理。
 
-| Workflow | Runs locally? | May use network? | What may leave the machine? |
-| --- | --- | --- | --- |
-| Rule Analysis | Yes | No | Nothing |
-| Mutation Rule Analysis | Yes | No | Nothing |
-| Batch Analysis | Yes | No | Nothing |
-| Research Decision Summary | Yes | No | Nothing |
-| Cached ESM2/model inference | Yes | No | Nothing |
-| Initial ESM2 model retrieval | Local after retrieval | Yes, Hugging Face retrieval | Sequence analysis is not sent to a Provider; model files are retrieved |
-| Literature search | Partly | Yes, Europe PMC/PubMed | Search query and API request metadata |
-| Remote AI Provider | No | Yes | The configured structured prompt/context; credentials stay local |
-| Local Ollama | Yes | Local service only | Data stays on the configured local machine/service |
-| AI Research Copilot | Summary generation is local UI work | Provider-dependent | Structured Research Summary context; full VH/VL is not included by default |
+## 科研解释与未实现能力
 
-The `.env` file, keyring entries, API keys, tokens, and private certificates
-must remain local. See [`docs/REAL_LLM_SETUP.md`](docs/REAL_LLM_SETUP.md) for
-provider setup details.
+**规则分数越高表示规则罚分越少，不是风险越高。** 分数不是临床风险概率或实测可开发性。简化固定位置 CDR 标记不是专业编号。
 
-## Scientific validation
+C.2A 已接入桌面。C.2B-1 条件区间是现有计算 API，尚无该桌面 UI；C.2B-2A 仅合成传播，不代表真实实验误差。WT 比较、kcat、结构验证和完整 DBTL 不因规划标签而成为已完成功能。
 
-The frozen validation work is documented in
-[`validation/PHASE5_ML_BENCHMARK_SUMMARY.md`](validation/PHASE5_ML_BENCHMARK_SUMMARY.md)
-and [`validation/PHASE5_TEST_EVALUATED.md`](validation/PHASE5_TEST_EVALUATED.md).
-The evidence hierarchy and GDPa3 result are summarized in
-[`validation/README.md`](validation/README.md) and the
-[`Phase 8C evaluation report`](validation/external_developability/PHASE8C_HIC_EXTERNAL_VALIDATION_RESULT.md).
+合成 ELISA 保留 `curve_validated=false`、`validated_quantification_enabled=false`；C≈10 ng/mL 是曲线中点，不是未知样品浓度、亲和力或临床有效性证明。文献 verified 仅是上游定位声明；引文组不代表独立实验或证据强度。SHA256 检查内容一致性，不认证生产者或实验真实性。
 
-- **Jain 2017**: broad current-rule associations were largely weak or null.
-- **AIntibody**: assay-specific oxidation/HIC relationships emerged; its
-  internal HIC / ESM2 result was Spearman rho `0.834662`, R² `0.625834`,
-  N=`72`.
-- **Composite / ESM2 frozen held-out evidence**: PR-AUC `0.611665`, ROC-AUC
-  `0.691468`, N=`95`.
-- **SAbDab2**: external sequence-diversity audit; it provides no developability
-  labels and is not a performance evaluation.
-- **GDPa3**: weak positive external HIC rank association under sequence and
-  assay distribution shift: Spearman rho `0.231901`, 95% bootstrap CI
-  `[0.005418, 0.437591]`, N=`79`. The AIntibody and GDPa3 results come from
-  different sources and assay settings and are not directly comparable.
+AB-RD-DEMO-001 的三个来源没有共同分子或样品身份。关联属于用户声明；案例 JSON 可编辑，不是不可篡改审计证明。
 
-These are dataset-specific evidence layers, not a combined validation score.
-GDPa3 HIC was observed in Phase 8C; it is not an untouched holdout for future
-model development.
+### 历史封存证据
 
-**Critical limitation:** 84/95 TEST sequences had paired-min sequence identity
-≥0.90 to TRAIN. This does **not** establish family-independent generalization.
-The TEST set has been observed once under the frozen protocol and cannot be
-reused as a new untouched final test.
+以下数字来自既有报告，**不是本轮重新训练或评价结果，更不是产品临床精度**：GDPa3 外部 HIC N=79，Spearman ρ=0.231901，95% CI [0.005418, 0.437591]。跨来源和协议，不能直接与内部结果横比。既有 TEST 84/95 配对样本与训练的最低链身份相似度≥0.90，不能称为 family-independent；已打开 TEST 不能重新当作未触碰验证集。见[历史研究说明](docs/PROJECT_INTERVIEW_GUIDE.md)和[候选版本说明](docs/RELEASE_NOTES_V4_1.md)。本轮不重新访问封存评价数据。
 
-The frozen benchmark supports research-property estimation within its tested
-scope; it does not establish universal developability prediction, clinical
-utility, causal mutation effects, or family-independent performance.
+## 文档与许可
 
-## Research Summary and Copilot boundaries
+[手册](docs/product/USER_GUIDE_ZH_CN.md) · [架构](docs/product/SYSTEM_ARCHITECTURE.md) · [案例](docs/product/DEMO_WALKTHROUGH.md) · [作品集及十问](docs/product/PROJECT_PORTFOLIO.md)
 
-The Research Decision Summary is deterministic. It aggregates existing
-evidence and does not run an LLM, rerun rules, rerun ML, search Literature,
-create an overall score, or create a final recommendation.
-
-The Copilot is an explicit, asynchronous explanation layer for the current
-summary. It uses the configured Provider, does not receive full raw VH/VL by
-default, validates DOI/PMID/PMCID identifiers against current evidence, and
-blocks selected unsupported recommendation/generalization language. It does
-not call scientific tools, automatically search Literature, rerun ML, replace
-the deterministic summary, or act as the scientific source of truth.
-
-See [`docs/RESEARCH_DECISION_SUMMARY.md`](docs/RESEARCH_DECISION_SUMMARY.md)
-and [`docs/AI_RESEARCH_COPILOT.md`](docs/AI_RESEARCH_COPILOT.md).
-
-## Tests
-
-The normal application suite excludes tests marked `live` by default:
-
-```powershell
-python -m pytest -q
-python -m pytest validation/tests -q
-python -m pytest validation/tests/test_ml_inference_runtime.py -q
-```
-
-The v4 baseline is 528 passed, 4 deselected, 5 warnings for the application
-suite; validation is 139 passed and the ML runtime suite is 10 passed. Live
-network tests require an explicit `python -m pytest -m live` invocation.
-
-## Documentation and safe demo
-
-- [`docs/V4_DEMO_WALKTHROUGH.md`](docs/V4_DEMO_WALKTHROUGH.md) — concise
-  Desktop walkthrough and later screenshot checklist.
-- [`docs/RELEASE_NOTES_V4_1.md`](docs/RELEASE_NOTES_V4_1.md) — v4.1.0rc1 candidate, Python profile and known limitations.
-- [`docs/RELEASE_NOTES_V4.md`](docs/RELEASE_NOTES_V4.md) — historical v4.0 release notes.
-- [`docs/PROJECT_INTERVIEW_GUIDE.md`](docs/PROJECT_INTERVIEW_GUIDE.md) —
-  technically grounded interview Q&A.
-- [`docs/ML_MODEL_CARD.md`](docs/ML_MODEL_CARD.md) — frozen local ML model
-  card.
-- [`validation/PHASE5_ML_BENCHMARK_SUMMARY.md`](validation/PHASE5_ML_BENCHMARK_SUMMARY.md)
-  — frozen benchmark summary.
-- [`validation/PHASE5_TEST_EVALUATED.md`](validation/PHASE5_TEST_EVALUATED.md)
-  — one-time TEST evaluation marker.
-
-For a safe synthetic/reference walkthrough, use the tracked
-`example_antibodies.csv`. Do not place private sequences, credentials, or
-benchmark TEST labels in screenshots, examples, or issue reports.
-
-## Portfolio perspective
-
-This repository demonstrates:
-
-- **Engineering**: Python, PySide6 Desktop UI, asynchronous workers, provider
-  abstraction, local inference, structured state, tests, and selective Git
-  discipline.
-- **Scientific ML**: antibody sequence liabilities, PTM/CDR reasoning, public
-  experimental datasets, confounder analysis, Protein LM representation,
-  held-out evaluation, and explicit model limitations.
-- **AI / Agent**: literature evidence, structured provenance, fact boundaries,
-  and controlled LLM explanation with privacy constraints.
-
-The project deliberately makes modest scientific claims. Human review and
-experimental confirmation remain required.
-
-## License
-
-This project is licensed under the MIT License. See `LICENSE`.
+旧文档保留原日期和结论；当前八页以产品文档为准。项目源码 [MIT](LICENSE) 不覆盖所有打包组件。MSVC 资格、iconv 对应源码及重链接材料、Qt/PySide 源码提供、最终许可闭包仍阻断公开二进制发行。

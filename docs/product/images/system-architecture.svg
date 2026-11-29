@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1160" viewBox="0 0 1280 1160" role="img" aria-labelledby="title desc">
+<title id="title">BioResearch Workbench 实际架构</title>
+<desc id="desc">主桌面计算、外部工具人工运行后只读导入、历史恢复与人工关联、报告输出；可选 Provider 和 ML 单独部署。</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10" fill="#517086"/></marker></defs>
+<rect width="1280" height="1160" fill="#f5f8fc"/>
+<g font-family="Microsoft YaHei">
+<text x="50" y="58" font-size="30" font-weight="700" fill="#15324b">BioResearch Workbench</text>
+<text x="50" y="90" font-size="19" fill="#526b7b">4.1.0rc2 · 本地优先 · 研究人员决定如何关联和解释证据</text>
+<rect x="50" y="125" width="760" height="90" rx="14" fill="#e7f4f7" stroke="#a8becf" stroke-width="2"/>
+<text x="70" y="159" font-size="21" font-weight="700" fill="#15324b">用户交互层：PySide6 八页桌面</text>
+<text x="70" y="190" font-size="17" fill="#385365">显式选择输入、运行计算、接入结果、审阅与导出</text>
+<rect x="850" y="125" width="380" height="195" rx="14" fill="#fff7e9" stroke="#a8becf" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="870" y="159" font-size="21" font-weight="700" fill="#15324b">可选扩展（独立部署）</text>
+<text x="870" y="190" font-size="17" fill="#385365">LLM Provider：显式请求，可能联网</text>
+<text x="870" y="217" font-size="17" fill="#385365">本地 ML：可信产物与相容环境</text>
+<text x="870" y="244" font-size="17" fill="#385365">非基础冻结程序默认能力</text>
+<text x="870" y="271" font-size="17" fill="#385365">无默认训练、下载或外部调用</text>
+<rect x="50" y="255" width="365" height="165" rx="14" fill="#ffffff" stroke="#a8becf" stroke-width="2"/>
+<text x="70" y="289" font-size="21" font-weight="700" fill="#15324b">科研计算层</text>
+<text x="70" y="320" font-size="17" fill="#385365">序列规则 / 批量 / 突变</text>
+<text x="70" y="347" font-size="17" fill="#385365">蛋白质工程 C.1 / C.2A</text>
+<text x="70" y="374" font-size="17" fill="#385365">保留原科学内核和资格拒绝</text>
+<rect x="455" y="255" width="355" height="165" rx="14" fill="#ffffff" stroke="#a8becf" stroke-width="2"/>
+<text x="475" y="289" font-size="21" font-weight="700" fill="#15324b">数据与来源层</text>
+<text x="475" y="320" font-size="17" fill="#385365">SQLite v3：原件与 C.1 派生</text>
+<text x="475" y="347" font-size="17" fill="#385365">文件字节 / SHA256 / 来源身份</text>
+<text x="475" y="374" font-size="17" fill="#385365">不新增案例或 C.2 数据库迁移</text>
+<path d="M235,215 L235,255" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M632,215 L632,255" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M415,337 L455,337" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="470" width="555" height="135" rx="14" fill="#edf3fd" stroke="#a8becf" stroke-width="2"/>
+<text x="70" y="504" font-size="21" font-weight="700" fill="#15324b">独立工具：用户在外部环境运行</text>
+<text x="70" y="535" font-size="17" fill="#385365">BioLab-Copilot → 已有报告 manifest</text>
+<text x="70" y="562" font-size="17" fill="#385365">文献助手 → 已有 schema v2 批次/文档结果</text>
+<rect x="655" y="470" width="575" height="135" rx="14" fill="#edf3fd" stroke="#a8becf" stroke-width="2"/>
+<text x="675" y="504" font-size="21" font-weight="700" fill="#15324b">受限只读适配器</text>
+<text x="675" y="535" font-size="17" fill="#385365">检查授权目录、文件句柄、版本、摘要、引用身份</text>
+<text x="675" y="562" font-size="17" fill="#385365">不解析 PDF，不重算 4PL，不执行 manifest 命令</text>
+<path d="M605,538 L655,538" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="665" width="760" height="135" rx="14" fill="#e7f4f7" stroke="#a8becf" stroke-width="2"/>
+<text x="70" y="699" font-size="21" font-weight="700" fill="#15324b">科研工作流层</text>
+<text x="70" y="730" font-size="17" fill="#385365">当前已接入快照 / 人工关联 / 研究备注</text>
+<text x="70" y="757" font-size="17" fill="#385365">来源变化使旧关联失效；用户声明不等于身份验证</text>
+<path d="M235,420 L235,450" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M235,450 L20,450" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M20,450 L20,730" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M20,730 L50,730" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M940,605 L940,730" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M940,730 L810,730" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="850" y="835" width="380" height="145" rx="14" fill="#fff7e9" stroke="#a8becf" stroke-width="2"/>
+<text x="870" y="869" font-size="21" font-weight="700" fill="#15324b">案例 JSON（可编辑历史）</text>
+<text x="870" y="900" font-size="17" fill="#385365">用户显式保存 / 打开</text>
+<text x="870" y="927" font-size="17" fill="#385365">恢复仅历史，来源需显式重接</text>
+<text x="870" y="954" font-size="17" fill="#385365">匹配后仍需人工重新确认</text>
+<rect x="50" y="850" width="760" height="130" rx="14" fill="#ffffff" stroke="#a8becf" stroke-width="2"/>
+<text x="70" y="884" font-size="21" font-weight="700" fill="#15324b">本地输出</text>
+<text x="70" y="915" font-size="17" fill="#385365">Markdown / DOCX 综合报告；显式选引文</text>
+<text x="70" y="942" font-size="17" fill="#385365">各模块已有 CSV/XLSX、C.2A HTML/JSON 导出</text>
+<path d="M430,800 L430,850" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M810,770 L1040,770" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M1040,770 L1040,835" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M430,980 L430,1020" stroke="#517086" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="1020" width="1180" height="100" rx="14" fill="#15324b"/>
+<text x="72" y="1058" fill="white" font-size="20" font-weight="700">人工研究判断与后续实验</text>
+<text x="72" y="1092" fill="#deebf2" font-size="17">计算预测 ≠ 实验验证；哈希一致 ≠ 生产者认证；文献定位 ≠ 科学事实；MERGE-02A 自动执行冻结</text>
+</g></svg>

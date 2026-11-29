@@ -1,0 +1,641 @@
+{
+  "charts": [
+    "charts/elisa_4pl_curve.png",
+    "charts/elisa_4pl_residuals.png"
+  ],
+  "limitations": [
+    "This report does not refit the curve or calculate any unknown-sample value.",
+    "curve_validated=false and validated_quantification_enabled=false.",
+    "The observed positive concentration span is not an LLOQ, ULOQ, or validated quantification range.",
+    "Research-only sample estimates, when present, are per measurement and not validated quantification."
+  ],
+  "methods": {
+    "analysis_level": "standard_curve_levels",
+    "blank_policy": "none",
+    "concentration_unit": "ng/mL",
+    "curve_validated": false,
+    "direction": "increasing",
+    "loss": "linear",
+    "model": "four_parameter_logistic",
+    "response_unit": "AU",
+    "standard_replicate_policy": "none",
+    "validated_quantification_enabled": false,
+    "weighting": "none"
+  },
+  "qc": {
+    "issues": [
+      {
+        "antibody_id": null,
+        "auto_fixed": false,
+        "code": "REPLICATE_TYPE_UNKNOWN",
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "field": "replicate_type",
+        "location": "file=phase3a_increasing.csv; sheet=-; dataset",
+        "message": "Biological versus technical replicate information is missing or unknown.",
+        "mutation_id": null,
+        "raw_value": null,
+        "record_number": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "severity": "warning",
+        "sheet_name": null,
+        "source_file": "phase3a_increasing.csv",
+        "source_row_number": null,
+        "suggested_action": "Provide explicit replicate_type and replicate_id fields if the experiment design supports them; no records are aggregated."
+      },
+      {
+        "antibody_id": null,
+        "auto_fixed": false,
+        "code": "REPLICATE_TYPE_UNKNOWN",
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "field": "replicate_type",
+        "location": "file=phase3a_increasing.csv; sheet=-; dataset",
+        "message": "Biological versus technical replicate information is missing or unknown.",
+        "mutation_id": null,
+        "raw_value": null,
+        "record_number": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "severity": "warning",
+        "sheet_name": null,
+        "source_file": "phase3a_increasing.csv",
+        "source_row_number": null,
+        "suggested_action": "Provide explicit replicate_type and replicate_id fields if the experiment design supports them; no records are aggregated."
+      },
+      {
+        "antibody_id": null,
+        "auto_fixed": false,
+        "code": "REPLICATE_TYPE_UNKNOWN",
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "field": "replicate_type",
+        "location": "file=phase3a_increasing.csv; sheet=-; dataset",
+        "message": "Biological versus technical replicate information is missing or unknown.",
+        "mutation_id": null,
+        "raw_value": null,
+        "record_number": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "severity": "warning",
+        "sheet_name": null,
+        "source_file": "phase3a_increasing.csv",
+        "source_row_number": null,
+        "suggested_action": "Provide explicit replicate_type and replicate_id fields if the experiment design supports them; no records are aggregated."
+      }
+    ],
+    "warning_counts": {
+      "blocking": 0,
+      "error": 0,
+      "info": 0,
+      "warning": 3
+    }
+  },
+  "report_id": "report-b4063ee3b631dd1a",
+  "report_type": "elisa_4pl",
+  "report_version": "1.0",
+  "results": {
+    "curve_parameters": {
+      "concentration_unit": "ng/mL",
+      "direction": "increasing",
+      "lower_asymptote": 0.09999999999999998,
+      "midpoint_concentration": 9.999999999999998,
+      "response_unit": "AU",
+      "slope_magnitude": 0.9999999999999999,
+      "upper_asymptote": 2.1
+    },
+    "diagnostics": {
+      "convergence_status": "converged_candidate_selected",
+      "jacobian_condition_number": 10.369203822370109,
+      "jacobian_rank": 4,
+      "jacobian_scale_description": "Condition number is computed on the optimizer Jacobian in transformed parameters [L, log(U-L), log(C), log(B)].",
+      "midpoint_within_observed_positive_span": true,
+      "n_fit_levels": 9,
+      "n_raw_standard_measurements": 9,
+      "observed_standard_concentration_span": [
+        0.1,
+        300.0
+      ],
+      "parameter_boundary_flags": {
+        "lower_asymptote": false,
+        "midpoint_concentration": false,
+        "slope_magnitude": false,
+        "upper_asymptote": false
+      },
+      "r_squared": 1.0,
+      "r_squared_reason": "Descriptive R² calculated only on the selected fitted concentration levels.",
+      "rmse": 1.700933496907423e-16,
+      "sse": 2.603857284811543e-31,
+      "termination_reason": "`gtol` termination condition is satisfied."
+    },
+    "fit_levels": [
+      {
+        "antibody_id": null,
+        "concentration": 0.0,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 0.1,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=1; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          1
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 0.1,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 0.1198019801980198,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=2; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          2
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 0.3,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 0.158252427184466,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=3; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          3
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 1.0,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 0.2818181818181818,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=4; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          4
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 3.0,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 0.5615384615384615,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=5; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          5
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 10.0,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 1.1,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=6; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          6
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 30.0,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 1.6,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=7; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          7
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 100.0,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 1.918181818181818,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=8; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          8
+        ]
+      },
+      {
+        "antibody_id": null,
+        "concentration": 300.0,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "mutation_id": null,
+        "n_measurements": 1,
+        "repeat_ids": [],
+        "response_mean": 2.035483870967742,
+        "response_sd": null,
+        "sample_id": null,
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_locations": [
+          "file=phase3a_increasing.csv; record=9; column='concentration_unit'"
+        ],
+        "source_record_numbers": [
+          9
+        ]
+      }
+    ],
+    "inverse": null,
+    "raw_standard_records": [
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 0.0,
+        "parsed_response": 0.1,
+        "raw_concentration": "0",
+        "raw_response": "0.1",
+        "record_number": 1,
+        "repeat_id": null,
+        "sample_id": "STD-0",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=1; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 0.1,
+        "parsed_response": 0.1198019801980198,
+        "raw_concentration": "0.1",
+        "raw_response": "0.1198019801980198",
+        "record_number": 2,
+        "repeat_id": null,
+        "sample_id": "STD-1",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=2; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 0.3,
+        "parsed_response": 0.158252427184466,
+        "raw_concentration": "0.3",
+        "raw_response": "0.158252427184466",
+        "record_number": 3,
+        "repeat_id": null,
+        "sample_id": "STD-2",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=3; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 1.0,
+        "parsed_response": 0.2818181818181818,
+        "raw_concentration": "1",
+        "raw_response": "0.2818181818181818",
+        "record_number": 4,
+        "repeat_id": null,
+        "sample_id": "STD-3",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=4; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 3.0,
+        "parsed_response": 0.5615384615384615,
+        "raw_concentration": "3",
+        "raw_response": "0.5615384615384615",
+        "record_number": 5,
+        "repeat_id": null,
+        "sample_id": "STD-4",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=5; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 10.0,
+        "parsed_response": 1.1,
+        "raw_concentration": "10",
+        "raw_response": "1.1",
+        "record_number": 6,
+        "repeat_id": null,
+        "sample_id": "STD-5",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=6; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 30.0,
+        "parsed_response": 1.6,
+        "raw_concentration": "30",
+        "raw_response": "1.6",
+        "record_number": 7,
+        "repeat_id": null,
+        "sample_id": "STD-6",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=7; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 100.0,
+        "parsed_response": 1.918181818181818,
+        "raw_concentration": "100",
+        "raw_response": "1.918181818181818",
+        "record_number": 8,
+        "repeat_id": null,
+        "sample_id": "STD-7",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=8; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": null,
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": true,
+        "mutation_id": null,
+        "parsed_concentration": 300.0,
+        "parsed_response": 2.035483870967742,
+        "raw_concentration": "300",
+        "raw_response": "2.035483870967742",
+        "record_number": 9,
+        "repeat_id": null,
+        "sample_id": "STD-8",
+        "sample_type": "standard",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=9; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": "sample_type=sample is not standard",
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": false,
+        "mutation_id": null,
+        "parsed_concentration": null,
+        "parsed_response": 0.75,
+        "raw_concentration": "",
+        "raw_response": "0.75",
+        "record_number": 10,
+        "repeat_id": null,
+        "sample_id": "SAMPLE-1",
+        "sample_type": "sample",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=10; column='concentration_unit'"
+      },
+      {
+        "antibody_id": null,
+        "exclusion_reason": "sample_type=blank is not standard",
+        "experiment_id": null,
+        "experimental_unit_id": null,
+        "included": false,
+        "mutation_id": null,
+        "parsed_concentration": null,
+        "parsed_response": 0.05,
+        "raw_concentration": "",
+        "raw_response": "0.05",
+        "record_number": 11,
+        "repeat_id": null,
+        "sample_id": "BLANK-1",
+        "sample_type": "blank",
+        "schema_version": "1.0",
+        "sequence_id": null,
+        "source_location": "file=phase3a_increasing.csv; record=11; column='concentration_unit'"
+      }
+    ],
+    "residuals": [
+      {
+        "concentration": 0.0,
+        "observed": 0.1,
+        "predicted": 0.09999999999999998,
+        "residual": 2.7755575615628914e-17,
+        "source_record_numbers": [
+          1
+        ]
+      },
+      {
+        "concentration": 0.1,
+        "observed": 0.1198019801980198,
+        "predicted": 0.1198019801980198,
+        "residual": 0.0,
+        "source_record_numbers": [
+          2
+        ]
+      },
+      {
+        "concentration": 0.3,
+        "observed": 0.158252427184466,
+        "predicted": 0.15825242718446603,
+        "residual": -2.7755575615628914e-17,
+        "source_record_numbers": [
+          3
+        ]
+      },
+      {
+        "concentration": 1.0,
+        "observed": 0.2818181818181818,
+        "predicted": 0.2818181818181819,
+        "residual": -1.1102230246251565e-16,
+        "source_record_numbers": [
+          4
+        ]
+      },
+      {
+        "concentration": 3.0,
+        "observed": 0.5615384615384615,
+        "predicted": 0.5615384615384618,
+        "residual": -2.220446049250313e-16,
+        "source_record_numbers": [
+          5
+        ]
+      },
+      {
+        "concentration": 10.0,
+        "observed": 1.1,
+        "predicted": 1.1,
+        "residual": 0.0,
+        "source_record_numbers": [
+          6
+        ]
+      },
+      {
+        "concentration": 30.0,
+        "observed": 1.6,
+        "predicted": 1.6,
+        "residual": 0.0,
+        "source_record_numbers": [
+          7
+        ]
+      },
+      {
+        "concentration": 100.0,
+        "observed": 1.918181818181818,
+        "predicted": 1.918181818181818,
+        "residual": 0.0,
+        "source_record_numbers": [
+          8
+        ]
+      },
+      {
+        "concentration": 300.0,
+        "observed": 2.035483870967742,
+        "predicted": 2.0354838709677416,
+        "residual": 4.440892098500626e-16,
+        "source_record_numbers": [
+          9
+        ]
+      }
+    ],
+    "source_record_references": {
+      "excluded_records": [
+        10,
+        11
+      ],
+      "fit_levels": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    }
+  },
+  "schema_version": "1.0",
+  "scope": "Standard-only 4PL diagnostics with optional research-only per-measurement estimates.",
+  "source": {
+    "input_artifact_sha256": "792961e6c5a5ab014d031d560d8e65622cd856bafb3403d8e257e83621e2d2d1",
+    "source_filename": "phase3a_increasing.csv",
+    "source_sha256": "ac88dd9abc66275e4f5a0d1b16898528e6837629f9611356d7c8f8129c1327e9",
+    "source_size_bytes": 574,
+    "upstream_manifest_sha256": "6732760a934cf004038606ef034f063f9265795492bd8fa2468f6e785176bea5",
+    "upstream_run_id": "run-20261125T143601Z-3dfc0102"
+  },
+  "title": "ELISA 4PL standard curve analysis"
+}

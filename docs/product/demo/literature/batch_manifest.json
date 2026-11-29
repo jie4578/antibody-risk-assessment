@@ -1,0 +1,78 @@
+{
+  "schema_version": 2,
+  "task_id": "local_20261125_223415_950033_0bcaf47d",
+  "status": "completed",
+  "report_mode": "Local Offline",
+  "created_at": "2026-11-25T14:34:15.950285+00:00",
+  "updated_at": "2026-11-25T14:34:15.991706+00:00",
+  "inputs": [
+    {
+      "input_id": "input_be5c3bba6ee8",
+      "display_name": "SYNTHETIC_01_curve.pdf",
+      "source_alias": "inputs/SYNTHETIC_01_curve.pdf",
+      "content_sha256": "4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+      "document_id": "doc_4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+      "status": "completed",
+      "duplicate_of": null
+    },
+    {
+      "input_id": "input_38992ea45a81",
+      "display_name": "SYNTHETIC_02_evidence.pdf",
+      "source_alias": "inputs/SYNTHETIC_02_evidence.pdf",
+      "content_sha256": "22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+      "document_id": "doc_22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+      "status": "completed",
+      "duplicate_of": null
+    }
+  ],
+  "documents": [
+    {
+      "document_id": "doc_4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+      "content_sha256": "4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+      "display_name": "SYNTHETIC_01_curve.pdf",
+      "source_alias": "inputs/SYNTHETIC_01_curve.pdf",
+      "input_ids": [
+        "input_be5c3bba6ee8"
+      ],
+      "status": "completed",
+      "result_file": "documents/SYNTHETIC_01_curve_doc_4e07018a3e24e4.json",
+      "errors": []
+    },
+    {
+      "document_id": "doc_22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+      "content_sha256": "22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+      "display_name": "SYNTHETIC_02_evidence.pdf",
+      "source_alias": "inputs/SYNTHETIC_02_evidence.pdf",
+      "input_ids": [
+        "input_38992ea45a81"
+      ],
+      "status": "completed",
+      "result_file": "documents/SYNTHETIC_02_evidence_doc_22ba2eb196b880.json",
+      "errors": []
+    }
+  ],
+  "input_count": 2,
+  "document_count": 2,
+  "duplicate_count": 0,
+  "completed_count": 2,
+  "failed_count": 0,
+  "skipped_count": 0,
+  "papers": [
+    {
+      "paper_id": "doc_4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+      "source_file": "SYNTHETIC_01_curve.pdf",
+      "fingerprint": "4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+      "status": "completed",
+      "result_file": "documents/SYNTHETIC_01_curve_doc_4e07018a3e24e4.json",
+      "errors": []
+    },
+    {
+      "paper_id": "doc_22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+      "source_file": "SYNTHETIC_02_evidence.pdf",
+      "fingerprint": "22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+      "status": "completed",
+      "result_file": "documents/SYNTHETIC_02_evidence_doc_22ba2eb196b880.json",
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "antibody_id": null,
+  "configuration": {
+    "include_inverse": false,
+    "report_type": "elisa_4pl",
+    "source_order": "explicit_input_order"
+  },
+  "created_at": "2026-11-25T14:36:24.451870Z",
+  "experiment_id": null,
+  "experimental_unit_id": null,
+  "mutation_id": null,
+  "output_files": [
+    {
+      "antibody_id": null,
+      "artifact_type": "chart",
+      "experiment_id": null,
+      "experimental_unit_id": null,
+      "mutation_id": null,
+      "path": "charts/elisa_4pl_curve.png",
+      "sample_id": null,
+      "schema_version": "1.0",
+      "sequence_id": null,
+      "sha256": "443f9c3ac289a4093ef4eb2b11ae2173c89b4a0bc9320f70ab8e0d6ea61eac2e",
+      "size_bytes": 65992
+    },
+    {
+      "antibody_id": null,
+      "artifact_type": "chart",
+      "experiment_id": null,
+      "experimental_unit_id": null,
+      "mutation_id": null,
+      "path": "charts/elisa_4pl_residuals.png",
+      "sample_id": null,
+      "schema_version": "1.0",
+      "sequence_id": null,
+      "sha256": "adc928c412251785c0e45152b9954f7a1a846356c9aeb733793d6d9368b4dd18",
+      "size_bytes": 22183
+    },
+    {
+      "antibody_id": null,
+      "artifact_type": "report",
+      "experiment_id": null,
+      "experimental_unit_id": null,
+      "mutation_id": null,
+      "path": "report.docx",
+      "sample_id": null,
+      "schema_version": "1.0",
+      "sequence_id": null,
+      "sha256": "03301c16fb5ac16c7867907cbe849c29836b81d75023f15aa2ec75edc4120e20",
+      "size_bytes": 121966
+    },
+    {
+      "antibody_id": null,
+      "artifact_type": "report",
+      "experiment_id": null,
+      "experimental_unit_id": null,
+      "mutation_id": null,
+      "path": "report.xlsx",
+      "sample_id": null,
+      "schema_version": "1.0",
+      "sequence_id": null,
+      "sha256": "f7f5f8973247e0b29c999ac0e7e8989ea10a1c4f2c9e4ead43333bf56f67708a",
+      "size_bytes": 84304
+    },
+    {
+      "antibody_id": null,
+      "artifact_type": "report_data",
+      "experiment_id": null,
+      "experimental_unit_id": null,
+      "mutation_id": null,
+      "path": "report_data.json",
+      "sample_id": null,
+      "schema_version": "1.0",
+      "sequence_id": null,
+      "sha256": "1dcb97876e2a9455f0b4683523a70b490f91f53992f3f9c3785d81af054cf527",
+      "size_bytes": 20620
+    }
+  ],
+  "report_id": "report-b4063ee3b631dd1a",
+  "report_type": "elisa_4pl",
+  "report_version": "1.0",
+  "sample_id": null,
+  "schema_version": "1.0",
+  "sequence_id": null,
+  "software_versions": {
+    "biolab_copilot": "0.1.0",
+    "docx_renderer": "python-docx 1.2.0",
+    "matplotlib": "3.10.6",
+    "python": "3.13.9",
+    "xlsx_renderer": "openpyxl 3.1.5"
+  },
+  "source_artifacts": {
+    "analysis_issues": "eceeaf545324bf7b5f686bc771fb154a7599b3fce79f7e8a81bb257d5e8a3057",
+    "analysis_plan": "07a6fa1a5ef5a2dab3ccb3c6ea278a7107ba7e381e7fb92aef2397d64252974d",
+    "curve_fit_result": "da3f6fee16260b49dc537a62d35ae1fe30c3589362df065ba82936e8d477f9ed",
+    "input_artifact": "792961e6c5a5ab014d031d560d8e65622cd856bafb3403d8e257e83621e2d2d1",
+    "source_file": "ac88dd9abc66275e4f5a0d1b16898528e6837629f9611356d7c8f8129c1327e9",
+    "standards_preview": "ab94d304d2181f650d5c66c44beccc9ebee7b411d76f48f9466a3331c75ffe86",
+    "upstream_manifest": "6732760a934cf004038606ef034f063f9265795492bd8fa2468f6e785176bea5"
+  },
+  "source_manifests": {
+    "upstream": "6732760a934cf004038606ef034f063f9265795492bd8fa2468f6e785176bea5"
+  },
+  "status": "COMPLETED",
+  "warnings": []
+}

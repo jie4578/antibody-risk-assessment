@@ -1,0 +1,57 @@
+[
+  {
+    "path": "sequence.fasta",
+    "sha256": "427d08d4d20e78e3a8a73940dcb9e381b80bbb95992dad0f95e973f4bfb961d0",
+    "bytes": 181
+  },
+  {
+    "path": "biolab/report.docx",
+    "sha256": "03301c16fb5ac16c7867907cbe849c29836b81d75023f15aa2ec75edc4120e20",
+    "bytes": 121966
+  },
+  {
+    "path": "biolab/report.xlsx",
+    "sha256": "f7f5f8973247e0b29c999ac0e7e8989ea10a1c4f2c9e4ead43333bf56f67708a",
+    "bytes": 84304
+  },
+  {
+    "path": "biolab/report_data.json",
+    "sha256": "1dcb97876e2a9455f0b4683523a70b490f91f53992f3f9c3785d81af054cf527",
+    "bytes": 20620
+  },
+  {
+    "path": "biolab/report_manifest.json",
+    "sha256": "40d7d2d0d3d906f843eb71c781dd9e9c7768f0587020175f299ffedc7b8ed108",
+    "bytes": 3573
+  },
+  {
+    "path": "literature/batch_manifest.json",
+    "sha256": "6d0345481ca143ba256c47796b1743cddeda3fc61b8eac633aaaa73f024d3c87",
+    "bytes": 2946
+  },
+  {
+    "path": "literature/status.json",
+    "sha256": "e27a7ec8fb1eb7901c10f67c17af983603d7c39153e67dc14b095a2aff2c7e39",
+    "bytes": 324
+  },
+  {
+    "path": "literature/documents/SYNTHETIC_01_curve_doc_4e07018a3e24e4.json",
+    "sha256": "3913e2f56df8cbb1c6dafd2e120e1870822aec81fb2e6e745881fc38a52b8fc2",
+    "bytes": 4190
+  },
+  {
+    "path": "literature/documents/SYNTHETIC_02_evidence_doc_22ba2eb196b880.json",
+    "sha256": "c57bcefc20b28babf8250edf595eb19109b73a59a1de0cc9d58bf84153dc7689",
+    "bytes": 4596
+  },
+  {
+    "path": "biolab/charts/elisa_4pl_curve.png",
+    "sha256": "443f9c3ac289a4093ef4eb2b11ae2173c89b4a0bc9320f70ab8e0d6ea61eac2e",
+    "bytes": 65992
+  },
+  {
+    "path": "biolab/charts/elisa_4pl_residuals.png",
+    "sha256": "adc928c412251785c0e45152b9954f7a1a846356c9aeb733793d6d9368b4dd18",
+    "bytes": 22183
+  }
+]
