@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "task_id": "local_20261125_223415_950033_0bcaf47d",
+  "status": "completed",
+  "report_mode": "Local Offline",
+  "input_count": 2,
+  "document_count": 2,
+  "duplicate_count": 0,
+  "completed_count": 2,
+  "failed_count": 0,
+  "skipped_count": 0,
+  "updated_at": "2026-11-25T14:34:15.991706+00:00"
+}
