@@ -288,13 +288,31 @@ def restore(value):
                        scientific_limitations=tuple(value["scientific_limitations"]))
 
 
-def load_case(path):
+def _case_bytes(path):
     path = Path(os.path.abspath(path))
     with _pinned_file(path) as stream:
         raw = stream.read(MAX_CASE_BYTES + 1)
     if len(raw) > MAX_CASE_BYTES:
         raise ValueError("CASE_TOO_LARGE")
-    return restore(_json(raw.decode("utf-8-sig")))
+    return raw
+
+
+def load_case(path):
+    return restore(_json(_case_bytes(path).decode("utf-8-sig")))
+
+
+def backup_case(path):
+    """Copy only a validated previous case. Never overwrite an earlier copy."""
+    from uuid import uuid4
+    from datetime import datetime
+    original = Path(path)
+    raw = _case_bytes(original)
+    restore(_json(raw.decode("utf-8-sig")))
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    stem = original.name.removesuffix(".biocase.json")[:48]
+    target = original.with_name(f"{stem}.backup-{stamp}-{uuid4().hex[:8]}.biocase.json")
+    atomic_write(target, raw)
+    return target
 
 
 def atomic_write(path, content, *, overwrite=False):

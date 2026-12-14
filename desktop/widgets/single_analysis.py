@@ -5,8 +5,8 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-from PySide6.QtCore import QThreadPool, Signal
-from PySide6.QtWidgets import QAbstractItemView, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPlainTextEdit
+from PySide6.QtCore import QThreadPool, Signal, Qt
+from PySide6.QtWidgets import QFrame, QTabWidget, QScrollArea, QSizePolicy, QAbstractItemView, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPlainTextEdit
 
 from core import analyze_sequence, normalize_sequence, validate_sequence
 from scoring import compute_risk_score
@@ -93,12 +93,47 @@ class SingleAnalysisPage(QWidget):
         self.antibody_id.textChanged.connect(self._invalidate_case_sequence)
         form = QFormLayout(); form.addRow("抗体 ID", self.antibody_id); form.addRow("VH 序列", self.sequence); form.addRow("VL 序列", self.vl_sequence)
         buttons = QHBoxLayout(); buttons.addWidget(self.analyze_button); buttons.addWidget(self.clear_button); buttons.addWidget(self.send_mutation_button); buttons.addWidget(self.find_literature_button); buttons.addStretch()
-        summary = QFormLayout(); summary.addRow("序列长度", self.length); summary.addRow("规则计算分数", self.score); summary.addRow("规则风险等级", self.level)
+        metrics = QFrame()
+        metrics.setObjectName("metrics")
+        strip = QHBoxLayout(metrics)
+        strip.setContentsMargins(14, 7, 14, 7)
+        for text, value in (("序列长度", self.length), ("规则计算分数", self.score), ("规则风险等级", self.level)):
+            value.setProperty("metric", True)
+            strip.addWidget(QLabel(text))
+            strip.addWidget(value)
+            strip.addStretch()
         self.table = QTableWidget(0, 4); self.table.setHorizontalHeaderLabels(["位置", "基序", "类别", "区域"])
         self.table.itemSelectionChanged.connect(self._risk_selected)
         self.rule_scope_notice = QLabel("基线规则只扫描第一个序列输入框，按固定序列位置计算。第二个输入框中的 VL 不计入基线分数。下方“抗体生信分析 v3”单独展示 VH 和可选 VL 的分析结果。")
         self.rule_scope_notice.setWordWrap(True)
-        layout = QVBoxLayout(self); layout.addWidget(self.rule_scope_notice); layout.addLayout(form); layout.addLayout(buttons); layout.addWidget(self.message); layout.addLayout(summary); layout.addWidget(self.table); layout.addWidget(self.v3_section); layout.addWidget(self.ml_section); layout.addWidget(self.summary_section); layout.addWidget(self.copilot_section)
+        self.rule_scope_notice.setObjectName("scopeNote")
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.result_tabs = QTabWidget()
+        for page, label in ((self.table, "规则结果"), (self.v3_section, "扩展分析"),
+                            (self.ml_section, "模型估计"), (self.summary_section, "科研摘要"),
+                            (self.copilot_section, "AI 解读")):
+            if page is not self.table:
+                panel = QScrollArea()
+                panel.setWidgetResizable(True)
+                panel.setFrameShape(QFrame.NoFrame)
+                panel.setWidget(page)
+                page = panel
+            self.result_tabs.addTab(page, label)
+        self.result_tabs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Ignored)
+        self.result_tabs.setMinimumHeight(210)
+        self.message.setWordWrap(True)
+        self.message.setTextFormat(Qt.PlainText)
+        for editor in (self.sequence, self.vl_sequence):
+            editor.setMinimumHeight(60)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 12, 18, 12)
+        layout.setSpacing(9)
+        layout.addLayout(form)
+        layout.addWidget(self.rule_scope_notice)
+        layout.addLayout(buttons)
+        layout.addWidget(self.message)
+        layout.addWidget(metrics)
+        layout.addWidget(self.result_tabs, 1)
         self._update_ml_controls()
         self._update_copilot_controls()
 
@@ -477,6 +512,7 @@ class SingleAnalysisPage(QWidget):
             self.ml_status.setText(self._ml_requirement_message())
 
     def analyze(self):
+        self.result_tabs.setCurrentIndex(0)
         self._invalidate_case_sequence()
         self._mark_summary_stale()
         self._analysis_ready = False
@@ -655,6 +691,7 @@ class SingleAnalysisPage(QWidget):
         self.case_sequence_invalidated.emit()
 
     def clear(self):
+        self.result_tabs.setCurrentIndex(0)
         self._invalidate_case_sequence()
         self._mark_summary_stale()
         self.antibody_id.clear(); self.sequence.clear(); self.vl_sequence.clear(); self.length.setText("-"); self.score.setText("-"); self.level.setText("-"); self.message.clear(); self.table.setRowCount(0); self.send_mutation_button.setEnabled(False); self.find_literature_button.setEnabled(False)

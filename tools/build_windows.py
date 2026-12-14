@@ -229,8 +229,8 @@ def main():
     if not output.is_relative_to(ROOT / "dist"):
         parser.error("Output must be under repository dist/")
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    if version != "4.2.0rc1":
-        parser.error("This reviewed installer definition is for 4.2.0rc1 only; review stable naming and gates separately")
+    if version != "4.5.0rc1":
+        parser.error("This reviewed installer definition is for 4.5.0rc1 only; review stable naming and gates separately")
     output.mkdir(parents=True, exist_ok=True)
     snapshot_dir = output / "source"
     source_hashes = snapshot(snapshot_dir)
