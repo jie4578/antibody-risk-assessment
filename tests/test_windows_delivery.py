@@ -88,6 +88,14 @@ def test_portable_deterministic_and_content_preserved(bundle, tmp_path):
         package(bundle, a)
 
 
+def test_portable_guide_uses_bundled_version(bundle, tmp_path):
+    (bundle / "_internal/VERSION.txt").write_text("4.2.0rc1", encoding="ascii")
+    target = tmp_path / "with-version.zip"
+    package(bundle, target)
+    with zipfile.ZipFile(target) as archive:
+        assert "4.2.0rc1" in archive.read("先读我.txt").decode("utf-8-sig")
+
+
 def test_portable_requires_notices(bundle, tmp_path):
     (bundle / "_internal/THIRD_PARTY_NOTICES/native/NOTICES.txt").unlink()
     with pytest.raises(ValueError, match="notice missing"):

@@ -96,7 +96,7 @@ class SingleAnalysisPage(QWidget):
         summary = QFormLayout(); summary.addRow("序列长度", self.length); summary.addRow("规则计算分数", self.score); summary.addRow("规则风险等级", self.level)
         self.table = QTableWidget(0, 4); self.table.setHorizontalHeaderLabels(["位置", "基序", "类别", "区域"])
         self.table.itemSelectionChanged.connect(self._risk_selected)
-        self.rule_scope_notice = QLabel("上方基线规则表保留固定位置扫描以兼容历史基准；下方“抗体生信分析 v3”自动执行 VH/VL 的 IMGT 锚点切分、理化指标与扩展风险检测。")
+        self.rule_scope_notice = QLabel("基线规则只扫描第一个序列输入框，按固定序列位置计算。第二个输入框中的 VL 不计入基线分数。下方“抗体生信分析 v3”单独展示 VH 和可选 VL 的分析结果。")
         self.rule_scope_notice.setWordWrap(True)
         layout = QVBoxLayout(self); layout.addWidget(self.rule_scope_notice); layout.addLayout(form); layout.addLayout(buttons); layout.addWidget(self.message); layout.addLayout(summary); layout.addWidget(self.table); layout.addWidget(self.v3_section); layout.addWidget(self.ml_section); layout.addWidget(self.summary_section); layout.addWidget(self.copilot_section)
         self._update_ml_controls()

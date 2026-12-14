@@ -35,7 +35,7 @@ GUIDE = """生物科研决策支持工作台 {version}（预发布候选版）�
 许可审核：_internal/docs/WINDOWS_THIRD_PARTY_AUDIT.md。
 项目 MIT 许可：_internal/LICENSE；第三方保留各自许可：_internal/THIRD_PARTY_NOTICES。
 Qt/PySide 动态库可替换为接口兼容的修改版，允许为调试这些修改而逆向工程。
-同一 Release 提供匹配版本的 Qt/PySide 源码附件；无需为获取源码支付费用。
+本地候选包尚未公开发布。对外分发前需核实许可并提供匹配的 Qt/PySide 源码。
 """
 
 
@@ -51,6 +51,8 @@ def package(bundle, output):
         if not (bundle / required).is_file():
             raise ValueError("Required distribution notice missing: " + required)
     audit = audit_bundle(bundle)
+    version_file = bundle / "_internal" / "VERSION.txt"
+    version = version_file.read_text(encoding="ascii").strip() if version_file.exists() else "版本未标注"
     entries = {}
     for file in sorted(bundle.rglob("*")):
         if file.is_symlink():
@@ -69,7 +71,7 @@ def package(bundle, output):
                 shutil.copyfileobj(src, dst)
         info = zipfile.ZipInfo("先读我.txt", date_time=(2026, 11, 7, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
-        archive.writestr(info, GUIDE.format(version=(bundle / "_internal" / "VERSION.txt").read_text(encoding="ascii").strip()).encode("utf-8-sig"))
+        archive.writestr(info, GUIDE.format(version=version).encode("utf-8-sig"))
     with zipfile.ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError("Archive CRC failed")

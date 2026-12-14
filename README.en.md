@@ -1,6 +1,8 @@
 # BioResearch Workbench
 
-**Local-first research decision support · 4.1.0rc2 candidate**
+**Local-first research decision support · 4.2.0rc1 local candidate**
+
+[Local integration and rollback notes (Chinese)](docs/V4.2.md). Delivery records and screenshots below refer to the previous candidate.
 
 [中文](README.md) · [Architecture](docs/product/SYSTEM_ARCHITECTURE.md) · [Synthetic walkthrough](docs/product/DEMO_WALKTHROUGH.md) · [Delivery status](docs/product/DELIVERY_STATUS.md)
 

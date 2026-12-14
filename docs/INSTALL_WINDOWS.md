@@ -1,37 +1,23 @@
-# Windows 安装与使用（4.1.0rc2 候选版）
+# Windows 启动与使用（4.2.0rc1 本地候选版）
 
-这是面向不使用 Python 的用户的基础 Desktop 安装说明。目标为 Windows 10/11
-x64；“目标支持”不等于已经完成两个系统的干净环境验收。正式版目标为 4.1.0，
-当前仍是候选版。优先使用免安装 ZIP；安装器尚不作为公开推荐下载。
-**当前 ZIP 只在未公开的 GitHub 草稿中**，VC++ 运行库的再分发许可待确认。
-完整干净 Win10/Win11 人工验收也尚未全部完成，不将草稿描述成已正式发布。
-请勿把历史 v4.0.0 Release 当作此安装包的下载入口。
+## 本机启动
 
-## 下载哪个文件
+在已配置的项目文件夹内，双击“启动科研工作台”快捷方式。遇到问题时，用同名的 .cmd 文件启动以查看错误信息。
+请在窗口标题确认 4.2.0rc1。同一台电脑上可能仍有旧版程序。
 
-免安装候选下载入口：[v4.1.0rc2 预发布](https://github.com/jie4578/antibody-risk-assessment/releases/tag/v4.1.0rc2)。
-以该页实际已发布的附件为准，入口准备期间可能尚不可用。
+## 免安装包
 
-选择 `AntibodyResearchWorkbench-4.1.0rc2-Windows-x64-Portable.zip`，核对同页
-`SHA256SUMS.txt`，右键“全部解压”，再进入 AntibodyResearchWorkbench 文件夹
-双击主 exe。必须保留 `_internal`，不能在 ZIP 内启动或单独复制 exe。
-无需安装 Python；免安装版不创建快捷方式和卸载注册项。删除解压目录即可移除
-程序，用户配置、缓存、凭据库和自行导出文件另行保留。
+核对本地 Portable.zip 随附的 .sha256 文件，右键选择“全部解压”。
+打开 AntibodyResearchWorkbench 文件夹，双击 AntibodyResearchWorkbench.exe。
+保持 _internal 与程序在一起。免安装版无需 Python，移除程序时保留自己的案例和导出文件。
 
-当前候选未签名，完整验收范围见 Release 说明及
-[验收门槛](WINDOWS_DELIVERY_ACCEPTANCE.md)。许可证见
-[第三方审核](WINDOWS_THIRD_PARTY_AUDIT.md) 和随包 THIRD_PARTY_NOTICES；同页 Qt/PySide
-源码附件供许可履约及有需要的开发者使用，普通用户无需下载这些源码包。
+本地包尚未签名和公开发布。全新 Windows 10/11 验收、运行库再分发许可和配套源码仍需单独确认。
+请遵守系统安全提示。参见随包 THIRD_PARTY_NOTICES、[验收门槛](WINDOWS_DELIVERY_ACCEPTANCE.md)
+和[第三方审核](WINDOWS_THIRD_PARTY_AUDIT.md)。这些旧版审核记录仅供参考。
 
-以下安装器说明供独立验收使用，不能用免安装成功代替 Setup 验收：
+## 安装器独立验收
 
-`AntibodyResearchWorkbench-4.1.0rc2-Windows-x64-Setup.exe`
-
-以及独立发布渠道上的 SHA256。当前本地候选未签名，不是“已验证发布者”的正式
-安装器。不要关闭安全软件或绕过组织的安装限制；无法核实来源时联系维护者。
-本机安装、干净系统安装、真实人工点击和 CI 构建必须分别验收。
-
-## 安装、启动和卸载
+以下步骤仅适用于另外构建的 Setup.exe，本地免安装包不需要安装。
 
 1. 双击维护者批准的安装包，查看候选版标识和 MIT 许可证。
 2. 按向导选择安装位置。默认仅为当前用户安装，不需要管理员权限。
