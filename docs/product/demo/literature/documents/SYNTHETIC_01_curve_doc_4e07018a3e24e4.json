@@ -1,0 +1,89 @@
+{
+  "file_name": "SYNTHETIC_01_curve.pdf",
+  "pages": [
+    {
+      "source_file": "SYNTHETIC_01_curve.pdf",
+      "page_number": 1,
+      "text": "Synthetic Teaching Note on Calibration Curves\nSYNTHETIC DEMO. No authors, journal or real study. This teaching PDF contains invented\ntext.\n",
+      "char_count": 139,
+      "is_empty": false,
+      "raw_text": "Synthetic Teaching Note on Calibration Curves\nSYNTHETIC DEMO. No authors, journal or real study. This teaching PDF contains invented\ntext.\n",
+      "display_text": "Synthetic Teaching Note on Calibration Curves\nSYNTHETIC DEMO. No authors, journal or real study. This teaching PDF contains invented\ntext.",
+      "text_quality_flags": []
+    },
+    {
+      "source_file": "SYNTHETIC_01_curve.pdf",
+      "page_number": 2,
+      "text": "Synthetic Teaching Note on Calibration Curves\nResults\nSynthetic illustration only. A demonstration comparison gave p = 0.03.\nCalibration fit is separate from candidate binding and stability.\n",
+      "char_count": 191,
+      "is_empty": false,
+      "raw_text": "Synthetic Teaching Note on Calibration Curves\nResults\nSynthetic illustration only. A demonstration comparison gave p = 0.03.\nCalibration fit is separate from candidate binding and stability.\n",
+      "display_text": "Synthetic Teaching Note on Calibration Curves\nResults\nSynthetic illustration only. A demonstration comparison gave p = 0.03.\nCalibration fit is separate from candidate binding and stability.",
+      "text_quality_flags": []
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "SYNTHETIC_01_curve.pdf:p1-2:chunk1",
+      "source_file": "SYNTHETIC_01_curve.pdf",
+      "page_start": 1,
+      "page_end": 2,
+      "text": "Synthetic Teaching Note on Calibration Curves\nSYNTHETIC DEMO. No authors, journal or real study. This teaching PDF contains invented\ntext.\n\nSynthetic Teaching Note on Calibration Curves\nResults\nSynthetic illustration only. A demonstration comparison gave p = 0.03.\nCalibration fit is separate from candidate binding and stability.\n",
+      "char_count": 331,
+      "page_texts": [
+        {
+          "page_number": 1,
+          "text": "Synthetic Teaching Note on Calibration Curves\nSYNTHETIC DEMO. No authors, journal or real study. This teaching PDF contains invented\ntext.\n"
+        },
+        {
+          "page_number": 2,
+          "text": "Synthetic Teaching Note on Calibration Curves\nResults\nSynthetic illustration only. A demonstration comparison gave p = 0.03.\nCalibration fit is separate from candidate binding and stability.\n"
+        }
+      ]
+    }
+  ],
+  "sections": {
+    "results": {
+      "title": "Results",
+      "text": "Synthetic illustration only. A demonstration comparison gave p = 0.03.\nCalibration fit is separate from candidate binding and stability.",
+      "page_start": 2,
+      "page_end": 2
+    }
+  },
+  "facts": [
+    {
+      "category": "p_value",
+      "evidence_quote": "A demonstration comparison gave p = 0.03.",
+      "evidence_quote_display": "A demonstration comparison gave p = 0.03.",
+      "evidence_quote_raw": "A demonstration comparison gave p = 0.03.",
+      "source_file": "SYNTHETIC_01_curve.pdf",
+      "pdf_page_start": 2,
+      "pdf_page_end": 2,
+      "extraction_method": "rule",
+      "source_type": "unknown",
+      "verified": true,
+      "quality_flags": [],
+      "section": "results"
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "text_quality_flags": [],
+  "title_candidate": "Synthetic Teaching Note on Calibration Curves",
+  "title_candidate_raw": "Synthetic Teaching Note on Calibration Curves",
+  "title_source": "pdf_metadata",
+  "title_confidence": 0.98,
+  "author_candidate": "SYNTHETIC DEMO. No authors",
+  "author_source": "first_page_layout",
+  "author_confidence": 0.65,
+  "year_candidate": null,
+  "year_source": null,
+  "year_confidence": 0.0,
+  "doi": null,
+  "research_object": null,
+  "research_object_source": null,
+  "research_object_confidence": 0.0,
+  "document_id": "doc_4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+  "content_sha256": "4e07018a3e24e4595013883139a6b9c06caa16591403f911a474e1c891bd51d9",
+  "source_alias": "inputs/SYNTHETIC_01_curve.pdf"
+}

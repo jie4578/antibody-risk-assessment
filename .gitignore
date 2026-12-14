@@ -81,3 +81,10 @@ antibody_batch_template.xlsx
 *.db-wal
 *.db-shm
 protein-private-snapshot*.json
+
+# Local recovery files, acceptance records and Windows launchers
+/codex-recovery-backup-*/
+/manual_acceptance.csv.xlsx
+/pytest-of-*/
+/*pytest-cache/
+/*.lnk

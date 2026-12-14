@@ -1,0 +1,103 @@
+{
+  "file_name": "SYNTHETIC_02_evidence.pdf",
+  "pages": [
+    {
+      "source_file": "SYNTHETIC_02_evidence.pdf",
+      "page_number": 1,
+      "text": "Synthetic Teaching Note on Evidence Boundaries\nSYNTHETIC DEMO. No authors, journal or real study. These notes are for citation testing.\n",
+      "char_count": 136,
+      "is_empty": false,
+      "raw_text": "Synthetic Teaching Note on Evidence Boundaries\nSYNTHETIC DEMO. No authors, journal or real study. These notes are for citation testing.\n",
+      "display_text": "Synthetic Teaching Note on Evidence Boundaries\nSYNTHETIC DEMO. No authors, journal or real study. These notes are for citation testing.",
+      "text_quality_flags": []
+    },
+    {
+      "source_file": "SYNTHETIC_02_evidence.pdf",
+      "page_number": 2,
+      "text": "Synthetic Teaching Note on Evidence Boundaries\nResults\nSynthetic illustration only. The example reports n = 24 and p = 0.04.\nA rule-based flag is a hypothesis for follow-up.\n",
+      "char_count": 174,
+      "is_empty": false,
+      "raw_text": "Synthetic Teaching Note on Evidence Boundaries\nResults\nSynthetic illustration only. The example reports n = 24 and p = 0.04.\nA rule-based flag is a hypothesis for follow-up.\n",
+      "display_text": "Synthetic Teaching Note on Evidence Boundaries\nResults\nSynthetic illustration only. The example reports n = 24 and p = 0.04.\nA rule-based flag is a hypothesis for follow-up.",
+      "text_quality_flags": []
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "SYNTHETIC_02_evidence.pdf:p1-2:chunk1",
+      "source_file": "SYNTHETIC_02_evidence.pdf",
+      "page_start": 1,
+      "page_end": 2,
+      "text": "Synthetic Teaching Note on Evidence Boundaries\nSYNTHETIC DEMO. No authors, journal or real study. These notes are for citation testing.\n\nSynthetic Teaching Note on Evidence Boundaries\nResults\nSynthetic illustration only. The example reports n = 24 and p = 0.04.\nA rule-based flag is a hypothesis for follow-up.\n",
+      "char_count": 311,
+      "page_texts": [
+        {
+          "page_number": 1,
+          "text": "Synthetic Teaching Note on Evidence Boundaries\nSYNTHETIC DEMO. No authors, journal or real study. These notes are for citation testing.\n"
+        },
+        {
+          "page_number": 2,
+          "text": "Synthetic Teaching Note on Evidence Boundaries\nResults\nSynthetic illustration only. The example reports n = 24 and p = 0.04.\nA rule-based flag is a hypothesis for follow-up.\n"
+        }
+      ]
+    }
+  ],
+  "sections": {
+    "results": {
+      "title": "Results",
+      "text": "Synthetic illustration only. The example reports n = 24 and p = 0.04.\nA rule-based flag is a hypothesis for follow-up.",
+      "page_start": 2,
+      "page_end": 2
+    }
+  },
+  "facts": [
+    {
+      "category": "sample_size",
+      "evidence_quote": "The example reports n = 24 and p = 0.04.",
+      "evidence_quote_display": "The example reports n = 24 and p = 0.04.",
+      "evidence_quote_raw": "The example reports n = 24 and p = 0.04.",
+      "source_file": "SYNTHETIC_02_evidence.pdf",
+      "pdf_page_start": 2,
+      "pdf_page_end": 2,
+      "extraction_method": "rule",
+      "source_type": "unknown",
+      "verified": true,
+      "quality_flags": [],
+      "section": "results"
+    },
+    {
+      "category": "p_value",
+      "evidence_quote": "The example reports n = 24 and p = 0.04.",
+      "evidence_quote_display": "The example reports n = 24 and p = 0.04.",
+      "evidence_quote_raw": "The example reports n = 24 and p = 0.04.",
+      "source_file": "SYNTHETIC_02_evidence.pdf",
+      "pdf_page_start": 2,
+      "pdf_page_end": 2,
+      "extraction_method": "rule",
+      "source_type": "unknown",
+      "verified": true,
+      "quality_flags": [],
+      "section": "results"
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "text_quality_flags": [],
+  "title_candidate": "Synthetic Teaching Note on Evidence Boundaries",
+  "title_candidate_raw": "Synthetic Teaching Note on Evidence Boundaries",
+  "title_source": "pdf_metadata",
+  "title_confidence": 0.98,
+  "author_candidate": "SYNTHETIC DEMO. No authors",
+  "author_source": "first_page_layout",
+  "author_confidence": 0.65,
+  "year_candidate": null,
+  "year_source": null,
+  "year_confidence": 0.0,
+  "doi": null,
+  "research_object": null,
+  "research_object_source": null,
+  "research_object_confidence": 0.0,
+  "document_id": "doc_22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+  "content_sha256": "22ba2eb196b880772ef8c406bcfb4989e0570a687cb960dfdfa7cf41fda49e9d",
+  "source_alias": "inputs/SYNTHETIC_02_evidence.pdf"
+}

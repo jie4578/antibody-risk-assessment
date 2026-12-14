@@ -21,6 +21,8 @@ def test_installed_wheel_has_no_validation_runtime_dependency(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     wheel = next((tmp_path / "wheel").glob("*.whl"))
     with zipfile.ZipFile(wheel) as archive:
+        assert "antibody_bio/__init__.py" in archive.namelist()
+        assert "desktop/bio_v3_adapter.py" in archive.namelist()
         assert "config.py" in archive.namelist()
         assert "desktop/zh_cn.py" in archive.namelist()
         assert "desktop/integrations/adapters.py" in archive.namelist()
