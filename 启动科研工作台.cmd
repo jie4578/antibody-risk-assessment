@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0" || exit /b 1
 if not exist ".venv\Scripts\python.exe" (
-    echo Missing local Python environment .venv. See docs\V4.2.md.
+    echo Missing local Python environment .venv. See docs\V4.5.md.
     pause
     exit /b 1
 )
