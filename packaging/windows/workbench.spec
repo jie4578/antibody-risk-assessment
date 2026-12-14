@@ -22,7 +22,7 @@ for package in ('keyring', 'openai', 'numpy', 'pandas', 'PySide6'):
     datas += copy_metadata(package)
 a = Analysis([str(root / 'packaging/windows/launcher.py')], pathex=[str(root)], datas=datas,
              hiddenimports=hidden,
-             excludes=['torch', 'transformers', 'huggingface_hub', 'sklearn', 'scipy', 'gradio',
+             excludes=['torch', 'transformers', 'huggingface_hub', 'sklearn', 'gradio',
                        'ml', 'validation', 'pytest', 'IPython', 'matplotlib', 'PyQt5', 'PyQt6',
                        'PySide6.QtWebEngineCore', 'PySide6.QtWebEngineWidgets', 'PySide6.QtQml',
                        'PySide6.QtQuick', 'PySide6.QtPdf', 'PySide6.QtMultimedia'],

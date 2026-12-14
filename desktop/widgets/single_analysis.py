@@ -5,10 +5,17 @@ from datetime import datetime, timezone
 from typing import Any
 
 from PySide6.QtCore import QThreadPool
-from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLayout, QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPlainTextEdit
+from PySide6.QtWidgets import QAbstractItemView, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPlainTextEdit
 
 from core import analyze_sequence, normalize_sequence, validate_sequence
 from scoring import compute_risk_score
+from desktop.bio_v3_adapter import (
+    category_zh,
+    format_biophysics_summary,
+    format_segmentation_line,
+    run_v3_single_or_paired,
+    severity_zh,
+)
 from desktop.literature_context import single_risk_context
 from desktop.ml_adapter import DesktopMLService, STATUS_READY, status_code, status_message
 from desktop.ml_metadata import BENCHMARK_ID, BENCHMARK_SCOPE, DEVELOPABILITY_MODEL_ID, ESM_MODEL_NAME, ESM_MODEL_REVISION, HIC_MODEL_ID, LIMITATION, LOCAL_INFERENCE_NOTICE, NO_CATEGORICAL_DECISION_NOTICE, RESEARCH_SUPPORT_NOTICE, evidence_text
@@ -52,9 +59,11 @@ class SingleAnalysisPage(QWidget):
         self.antibody_id = QLineEdit()
         self.sequence = QPlainTextEdit()
         self.sequence.setPlaceholderText("粘贴用于单链规则扫描的序列（配对 ML 时此框视为 VH）")
+        self.sequence.setMaximumHeight(74)
         self.vh_sequence = self.sequence
         self.vl_sequence = QPlainTextEdit()
         self.vl_sequence.setPlaceholderText("粘贴 VL 氨基酸序列（实验性 ML 估计需要 VH + VL）")
+        self.vl_sequence.setMaximumHeight(74)
         self.length = QLabel("-")
         self.score = QLabel("-")
         self.level = QLabel("-")
@@ -64,6 +73,7 @@ class SingleAnalysisPage(QWidget):
         self.send_mutation_button = QPushButton("发送至突变工作区")
         self.find_literature_button = QPushButton("查找文献")
         self.find_literature_button.setEnabled(False)
+        self._build_v3_section()
         self._build_ml_section()
         self.analyze_button.clicked.connect(self.analyze)
         self.clear_button.clicked.connect(self.clear)
@@ -80,11 +90,62 @@ class SingleAnalysisPage(QWidget):
         summary = QFormLayout(); summary.addRow("序列长度", self.length); summary.addRow("规则计算分数", self.score); summary.addRow("规则风险等级", self.level)
         self.table = QTableWidget(0, 4); self.table.setHorizontalHeaderLabels(["位置", "基序", "类别", "区域"])
         self.table.itemSelectionChanged.connect(self._risk_selected)
-        self.rule_scope_notice = QLabel("规则扫描仅适用于第一个序列输入框；VL 配对链仅用于配对 ML 估计。CDR 区域采用固定序列位置（31–35、50–65、99–110），不进行自动抗体编号。")
+        self.rule_scope_notice = QLabel("上方基线规则表保留固定位置扫描以兼容历史基准；下方“抗体生信分析 v3”自动执行 VH/VL 的 IMGT 锚点切分、理化指标与扩展风险检测。")
         self.rule_scope_notice.setWordWrap(True)
-        layout = QVBoxLayout(self); layout.addWidget(self.rule_scope_notice); layout.addLayout(form); layout.addLayout(buttons); layout.addWidget(self.message); layout.addLayout(summary); layout.addWidget(self.table); layout.addWidget(self.ml_section); layout.addWidget(self.summary_section); layout.addWidget(self.copilot_section)
+        layout = QVBoxLayout(self); layout.addWidget(self.rule_scope_notice); layout.addLayout(form); layout.addLayout(buttons); layout.addWidget(self.message); layout.addLayout(summary); layout.addWidget(self.table); layout.addWidget(self.v3_section); layout.addWidget(self.ml_section); layout.addWidget(self.summary_section); layout.addWidget(self.copilot_section)
         self._update_ml_controls()
         self._update_copilot_controls()
+
+    def _build_v3_section(self):
+        self.v3_section = QGroupBox("抗体生信分析 v3（IMGT 锚点切分 + 理化面板 + 双链扩展风险）")
+        self.v3_segmentation = QLabel("点击“分析”后自动识别 VH/VL 链型并切分 FR1–CDR3–FR4。")
+        self.v3_segmentation.setWordWrap(True)
+        self.v3_biophysics = QLabel("尚未运行抗体生信 v3 分析。")
+        self.v3_biophysics.setWordWrap(True)
+        self.v3_table = QTableWidget(0, 7)
+        self.v3_table.setHorizontalHeaderLabels(["链", "位置", "基序", "类别", "区域", "严重度", "说明"])
+        self.v3_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.v3_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.v3_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.v3_table.horizontalHeader().setStretchLastSection(True)
+        self.v3_table.setMinimumHeight(160)
+        layout = QVBoxLayout(self.v3_section)
+        layout.addWidget(self.v3_segmentation)
+        layout.addWidget(self.v3_biophysics)
+        layout.addWidget(self.v3_table)
+
+    def _clear_v3_output(self):
+        self.v3_segmentation.setText("点击“分析”后自动识别 VH/VL 链型并切分 FR1–CDR3–FR4。")
+        self.v3_biophysics.setText("尚未运行抗体生信 v3 分析。")
+        self.v3_table.setRowCount(0)
+
+    def _update_v3_output(self, vh_seq: str, vl_seq: str):
+        vl_valid, _ = self._valid_chain(vl_seq)
+        vh_an, paired, hits = run_v3_single_or_paired(vh_seq, vl_seq if vl_valid else "")
+        if vh_an is None:
+            self._clear_v3_output()
+            return
+        lines = [format_segmentation_line("VH", vh_an)]
+        if paired is not None:
+            lines.append(format_segmentation_line("VL", paired.vl))
+        self.v3_segmentation.setText("\n".join(lines))
+        self.v3_biophysics.setText(format_biophysics_summary(vh_an, paired))
+        self.v3_table.setRowCount(0)
+        for hit in hits:
+            row = self.v3_table.rowCount()
+            self.v3_table.insertRow(row)
+            pos = f"{hit.start}-{hit.end}" if hit.end != hit.start else str(hit.start)
+            values = (
+                hit.chain,
+                pos,
+                hit.motif,
+                category_zh(hit.category),
+                hit.region,
+                severity_zh(hit.severity),
+                hit.description,
+            )
+            for col, value in enumerate(values):
+                self.v3_table.setItem(row, col, QTableWidgetItem(str(value)))
 
     def _build_summary_section(self):
         self.summary_section = QGroupBox("科研决策摘要")
@@ -374,6 +435,7 @@ class SingleAnalysisPage(QWidget):
         self._ml_result = None
         self._ml_generation += 1
         self._ml_snapshot = None
+        self._clear_v3_output()
         self._clear_ml_output()
         self.find_literature_button.setEnabled(False)
         self._update_ml_controls()
@@ -419,7 +481,7 @@ class SingleAnalysisPage(QWidget):
         result = analyze_sequence(self.sequence.toPlainText(), 31, 35, 50, 65, 99, 110)
         self.table.setRowCount(0); self.length.setText(str(result.sequence_length) if not result.errors else "-")
         if result.errors:
-            self.score.setText("-"); self.level.setText("-"); self.message.setText("错误：" + "; ".join(result.errors)); self.send_mutation_button.setEnabled(False); self._update_ml_controls(); return
+            self.score.setText("-"); self.level.setText("-"); self.message.setText("错误：" + "; ".join(result.errors)); self.send_mutation_button.setEnabled(False); self._clear_v3_output(); self._update_ml_controls(); return
         risk = compute_risk_score([(self.antibody_id.text() or "sequence", result)])
         self._analysis_result = result
         self._rule_score = risk
@@ -429,6 +491,7 @@ class SingleAnalysisPage(QWidget):
             for col, value in enumerate((item.position, item.motif, item.category, item.region)):
                 self.table.setItem(row, col, QTableWidgetItem(display_value(value) if col == 3 else str(value)))
             self.table.item(row, 0).setData(32, item)
+        self._update_v3_output(result.sequence, self.vl_sequence.toPlainText())
         self._analysis_ready = True
         self._risk_selected()
         self._update_ml_controls()
@@ -568,8 +631,17 @@ class SingleAnalysisPage(QWidget):
         self.antibody_id.clear(); self.sequence.clear(); self.vl_sequence.clear(); self.length.setText("-"); self.score.setText("-"); self.level.setText("-"); self.message.clear(); self.table.setRowCount(0); self.send_mutation_button.setEnabled(False); self.find_literature_button.setEnabled(False)
         self._analysis_ready = False
         self._analysis_result = None; self._rule_score = None; self._ml_result = None
+        self._clear_v3_output()
         self._clear_ml_output()
         self._update_ml_controls()
 
     def send_to_mutation(self):
-        if self._open_mutation and self.sequence.toPlainText().strip(): self._open_mutation(self.antibody_id.text(), self.sequence.toPlainText(), "Unspecified")
+        if self._open_mutation and self.sequence.toPlainText().strip():
+            vl = self.vl_sequence.toPlainText().strip()
+            if vl:
+                try:
+                    self._open_mutation(self.antibody_id.text(), self.sequence.toPlainText(), "VH", vl)
+                    return
+                except TypeError:
+                    pass
+            self._open_mutation(self.antibody_id.text(), self.sequence.toPlainText(), "Unspecified")

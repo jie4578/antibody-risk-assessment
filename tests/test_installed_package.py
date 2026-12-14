@@ -15,7 +15,7 @@ def test_installed_wheel_has_no_validation_runtime_dependency(tmp_path):
     source.mkdir()
     for path in [ROOT / "pyproject.toml", ROOT / "README.md", ROOT / "LICENSE", *ROOT.glob("*.py")]:
         shutil.copy2(path, source / path.name)
-    for package in ("desktop", "agent", "literature", "ml", "ml_inference", "rag", "protein_engineering"):
+    for package in ("antibody_bio", "desktop", "agent", "literature", "ml", "ml_inference", "rag", "protein_engineering"):
         shutil.copytree(ROOT / package, source / package, ignore=shutil.ignore_patterns("__pycache__", "artifacts"))
     result = subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "--no-index", "--wheel-dir", str(tmp_path / "wheel"), str(source)], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr

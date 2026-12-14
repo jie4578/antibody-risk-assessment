@@ -76,8 +76,12 @@ class MainWindow(QMainWindow):
     def _open_single(self, antibody_id, sequence):
         self.single.set_input(antibody_id, sequence, analyze=True)
         self.nav.setCurrentRow(0)
-    def _open_mutation(self, antibody_id, sequence, chain="Unspecified"):
-        self.mutation.load_sequence(antibody_id, sequence, chain); self.nav.setCurrentRow(2)
+    def _open_mutation(self, antibody_id, sequence, chain="Unspecified", vl_sequence=None):
+        if vl_sequence is not None:
+            self.mutation.load_sequence(antibody_id, sequence, chain, vh_sequence=sequence, vl_sequence=vl_sequence)
+        else:
+            self.mutation.load_sequence(antibody_id, sequence, chain)
+        self.nav.setCurrentRow(2)
     def _open_literature(self, context):
         self.literature.load_context(context); self.nav.setCurrentRow(3)
     def _open_ai_evidence(self, context):

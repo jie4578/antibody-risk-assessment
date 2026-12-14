@@ -1,0 +1,132 @@
+"""Lightweight Desktop presentation helpers for antibody_bio v3 and ESM2 LLR."""
+
+from __future__ import annotations
+
+from typing import List, Optional, Tuple
+
+from antibody_bio import (
+    ChainAnalysisV3,
+    LiabilityHit,
+    PairedAntibodyAnalysisV3,
+    analyze_antibody_v3,
+    analyze_chain_v3,
+)
+
+CATEGORY_ZH = {
+    "deamidation": "脱酰胺",
+    "isomerization": "异构化",
+    "met_oxidation": "甲硫氨酸氧化",
+    "trp_oxidation": "色氨酸氧化",
+    "acid_cleavage": "酸性裂解(DP)",
+    "n_glycosylation": "N-糖基化",
+    "unpaired_cys": "未配对半胱氨酸",
+    "extra_cys_pair": "CDR3 成对半胱氨酸",
+    "nterm_pyroglu": "N端焦谷氨酸环化",
+    "integrin_motif": "整合素/多反应基序",
+}
+
+SEVERITY_ZH = {
+    "high": "高",
+    "medium": "中",
+    "low": "低",
+    "info": "提示",
+}
+
+TIER_ZH = {
+    "favorable": "进化有利",
+    "neutral": "中性可耐受",
+    "caution": "需谨慎",
+    "deleterious": "高保守禁忌",
+}
+
+CHAIN_TYPE_ZH = {
+    "VH": "重链 VH",
+    "VK": "κ 轻链 (Vκ)",
+    "VL": "λ 轻链 (Vλ)",
+    "UNKNOWN": "未识别链型",
+}
+
+
+def category_zh(code: str) -> str:
+    return CATEGORY_ZH.get(code, code)
+
+
+def severity_zh(code: str) -> str:
+    return SEVERITY_ZH.get(code, code)
+
+
+def tier_zh(code: str) -> str:
+    return TIER_ZH.get(code, code)
+
+
+def format_segmentation_line(label: str, analysis: ChainAnalysisV3) -> str:
+    seg = analysis.segmentation
+    chain_desc = CHAIN_TYPE_ZH.get(seg.chain_type, seg.chain_type)
+    if not seg.segmented:
+        reason = "；".join(seg.warnings) if seg.warnings else "未检出标准 IMGT 锚点"
+        return f"{label}（{len(seg.sequence)} aa，{chain_desc}）：未切分 — {reason}"
+    parts = [
+        f"{name}={seg.region_seq(name)}({len(seg.region_seq(name))})"
+        for name in ("CDR1", "CDR2", "CDR3")
+    ]
+    return f"{label}（{len(seg.sequence)} aa，{chain_desc}）：" + " | ".join(parts)
+
+
+def format_biophysics_summary(
+    vh_analysis: Optional[ChainAnalysisV3],
+    paired: Optional[PairedAntibodyAnalysisV3],
+) -> str:
+    if paired is not None:
+        bp = paired.biophysics
+        return (
+            f"配对 Fv（{bp.fv_length} aa）：理论 pI = {bp.fv_pi:.2f} | "
+            f"净电荷(pH 7.4 / 6.0) = {bp.fv_net_charge_ph74:+.2f} / {bp.fv_net_charge_ph60:+.2f} | "
+            f"FvCSP(pH 7.4) = {bp.fv_csp_ph74:+.2f}\n"
+            f"IMGT CDR 总长 = {bp.total_cdr_length} aa（CDR-H3={bp.cdr_h3_length}, CDR-L3={bp.cdr_l3_length}） | "
+            f"CDR 芳香族(F/W/Y) = {bp.cdr_aromatic_count} ({bp.cdr_aromatic_fraction:.1%}) | "
+            f"CDR 净电荷 = {bp.cdr_net_charge_ph74:+.2f} | CDR GRAVY = {bp.cdr_gravy:+.3f}"
+        )
+    if vh_analysis is not None:
+        bp = vh_analysis.biophysics
+        if vh_analysis.segmentation.segmented:
+            return (
+                f"单链（{bp.length} aa，{CHAIN_TYPE_ZH.get(bp.chain_type, bp.chain_type)}）："
+                f"理论 pI = {bp.pi:.2f} | 净电荷(pH 7.4 / 6.0) = {bp.net_charge_ph74:+.2f} / {bp.net_charge_ph60:+.2f} | "
+                f"GRAVY = {bp.gravy:+.3f}\n"
+                f"IMGT CDR 总长 = {bp.cdr_length} aa（CDR3={bp.cdr3_length}） | "
+                f"CDR 净电荷 = {bp.cdr_net_charge_ph74:+.2f} | CDR 芳香族占比 = {bp.cdr_aromatic_fraction:.1%} | "
+                f"CDR GRAVY = {bp.cdr_gravy:+.3f}（填入 VL 可查看完整配对 Fv 理化指标）"
+            )
+        return (
+            f"单链（{bp.length} aa）：理论 pI = {bp.pi:.2f} | "
+            f"净电荷(pH 7.4 / 6.0) = {bp.net_charge_ph74:+.2f} / {bp.net_charge_ph60:+.2f} | "
+            f"GRAVY = {bp.gravy:+.3f}（未匹配 IMGT 锚点，无 CDR 细分指标）"
+        )
+    return "尚未运行抗体生信 v3 分析。"
+
+
+def run_v3_single_or_paired(
+    vh_seq: str,
+    vl_seq: str,
+) -> Tuple[Optional[ChainAnalysisV3], Optional[PairedAntibodyAnalysisV3], List[LiabilityHit]]:
+    vh = str(vh_seq or "").strip().upper()
+    vl = str(vl_seq or "").strip().upper()
+    if not vh:
+        return None, None, []
+    if vl:
+        paired = analyze_antibody_v3(vh, vl)
+        return paired.vh, paired, list(paired.all_liabilities)
+    single = analyze_chain_v3(vh, chain_label="VH")
+    return single, None, list(single.liabilities)
+
+
+def actionable_liabilities(chain_analysis: ChainAnalysisV3) -> List[LiabilityHit]:
+    """Return high/medium liabilities sorted with CDR sites first for de-risking selection."""
+    hits = [h for h in chain_analysis.liabilities if h.severity in ("high", "medium")]
+    hits.sort(key=lambda h: (not h.in_cdr, h.severity != "high", h.start))
+    return hits
+
+
+def format_liability_choice(hit: LiabilityHit) -> str:
+    pos = f"{hit.start}-{hit.end}" if hit.end != hit.start else str(hit.start)
+    return f"{hit.motif}@{pos} [{hit.region}] {category_zh(hit.category)}（{severity_zh(hit.severity)}）"

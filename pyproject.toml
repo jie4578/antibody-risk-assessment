@@ -52,7 +52,7 @@ py-modules = ["core", "models", "scoring", "batch_analysis", "input_parser", "ap
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["ml*", "rag*", "agent*", "literature*", "desktop*", "protein_engineering*"]
+include = ["antibody_bio*", "ml*", "rag*", "agent*", "literature*", "desktop*", "protein_engineering*"]
 
 [tool.setuptools.package-data]
 protein_engineering = [
