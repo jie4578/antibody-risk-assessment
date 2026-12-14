@@ -269,11 +269,15 @@ def _case_run(root, phase):
     case.apply_button.click()
     assert case.context.association.kind == "仅同属研究案例"
     target = root/("AB-RD-DEMO-001-restored.biocase.json" if phase == "restore" else "AB-RD-DEMO-001.biocase.json")
+    flow.project.collect()
+    assert len(case.context.library) == 3
+    flow.project.example("收录了哪些文献？")
+    assert len(flow.project.selected_refs) == 3
     assert case.files._save_to(target)
     if phase == "restore":
         for i in range(case.files.quote_list.count()):
             case.files.quote_list.item(i).setCheckState(Qt.CheckState.Checked)
-        for kind, suffix in (("md","md"), ("docx","docx")):
+        for kind, suffix in (("md","md"), ("docx","docx"), ("xlsx","xlsx"), ("html","html")):
             with patch.object(QFileDialog, "getSaveFileName", return_value=(str(root/("AB-RD-DEMO-001-report."+suffix)), "")):
                 assert case.files.export(kind)
         from docx import Document
@@ -282,6 +286,12 @@ def _case_run(root, phase):
         from importlib import metadata, resources
         from hashlib import sha256
         import sys
+        from openpyxl import load_workbook
+        sheet = load_workbook(root/"AB-RD-DEMO-001-report.xlsx", read_only=True)
+        assert sheet["证据索引"].max_row == 6 and sheet["选定引文"].max_row == 4
+        sheet.close()
+        brief = (root/"AB-RD-DEMO-001-report.html").read_text(encoding="utf8")
+        assert "项目简报" in brief and all(key in brief for key in case.context.library)
         text = "\n".join(p.text for p in Document(root/"AB-RD-DEMO-001-report.docx").paragraphs)
         md = (root/"AB-RD-DEMO-001-report.md").read_text(encoding="utf-8")
         for value in (*LIMITATIONS, *case.context.scientific_limitations, "AB-RD-DEMO-001", "PDF 物理页码", "仅同属研究案例", project_version()):

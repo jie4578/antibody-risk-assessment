@@ -39,6 +39,10 @@ class CaseContext:
     unavailable_sources: set[str] = field(default_factory=set)
     scientific_limitations: tuple[str, ...] | None = None
 
+    library: dict = field(default_factory=dict)
+    # Session-only evidence of a read. This is never restored from a case file.
+    checked_refs: set[str] = field(default_factory=set, repr=False)
+
     def set_source(self, name: str, source: CaseSource | None) -> bool:
         if name not in SOURCE_LABELS:
             raise ValueError("未知来源")

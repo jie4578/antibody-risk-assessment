@@ -14,6 +14,7 @@ from PySide6.QtCore import QIODevice, QSaveFile
 
 from .case_context import Association, CaseContext, CaseSource, MATERIALS, RELATIONSHIPS, SOURCE_LABELS
 from .common import _pinned_file
+from .project_index import parse_entries
 from .citation_groups import count_citations
 
 MAX_CASE_BYTES = 2_000_000
@@ -73,13 +74,17 @@ def document(context, app_version):
     # A saved history remains available even while its source is unavailable.
     history = dict(context.historical_sources)
     history.update(context.sources)
-    return dict(schema_version="1.0", case_id=context.case_id, topic=context.topic,
+    value = dict(schema_version="1.0", case_id=context.case_id, topic=context.topic,
                 material=context.material, created_at=context.created_at or now, updated_at=now,
                 app_version=app_version, sources={k: asdict(s) for k, s in history.items()},
                 association=association_data(context.association or context.historical_association),
                 notes=context.notes, findings=context.findings, recommendations=context.recommendations,
                 scientific_limitations=list(LIMITATIONS if context.scientific_limitations is None
                                             else context.scientific_limitations))
+    if context.library:
+        value["schema_version"] = "1.1"
+        value["library"] = [asdict(entry) for entry in context.library.values()]
+    return value
 
 
 def _text(value, maximum=20000):
@@ -233,8 +238,10 @@ def validate(value):
     keys = {"schema_version", "case_id", "topic", "material", "created_at", "updated_at", "app_version",
             "sources", "association", "notes", "findings", "recommendations", "scientific_limitations"}
     _bounded(value)
+    if isinstance(value, dict) and value.get("schema_version") == "1.1":
+        keys.add("library")
     _object(value, keys)
-    if type(value["schema_version"]) is not str or value["schema_version"] != "1.0":
+    if type(value["schema_version"]) is not str or value["schema_version"] not in ("1.0", "1.1"):
         raise ValueError("CASE_UNSUPPORTED_VERSION")
     for name in ("case_id", "topic", "app_version"):
         _text(value[name], 500)
@@ -254,6 +261,7 @@ def validate(value):
         raise ValueError("CASE_INVALID_LIMITATIONS")
     for item in limits:
         _text(item)
+    parse_entries(value.get("library", []))
     sources = value["sources"]
     if not isinstance(sources, dict) or not set(sources) <= set(SOURCE_LABELS):
         raise ValueError("CASE_INVALID_SOURCE_KIND")
@@ -285,6 +293,7 @@ def restore(value):
                        notes=value["notes"], findings=value["findings"], recommendations=value["recommendations"],
                        created_at=value["created_at"], updated_at=value["updated_at"],
                        historical_sources=history, historical_association=link,
+                       library=parse_entries(value.get("library", [])),
                        scientific_limitations=tuple(value["scientific_limitations"]))
 
 
@@ -352,6 +361,8 @@ def atomic_write(path, content, *, overwrite=False):
 
 def save_case(path, context, app_version, *, overwrite=False):
     value = validate(document(context, app_version))
-    atomic_write(path, (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False)+"\n").encode("utf8"),
-                 overwrite=overwrite)
+    data = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False)+"\n").encode("utf8")
+    if len(data) > MAX_CASE_BYTES:
+        raise ValueError("案例超过 2 MB，请减少资料或笔记。")
+    atomic_write(path, data, overwrite=overwrite)
     return value

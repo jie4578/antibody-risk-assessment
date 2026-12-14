@@ -96,12 +96,22 @@ def report_sections(context, version, quotes=()):
             "以下为用户可编辑的研究记录，未经系统独立核验。",
             *declared,
         ]))
-    # Do not repeat incidental absolute paths carried in upstream messages or notes.
-    def without_paths(value):
-        return re.sub(r"(?<![A-Za-z0-9:/])(?:(?:[A-Za-z]:[\\/]|\\\\)[^\s<>\x22]+|/(?:[^/\s<>\x22]+/)+[^\s<>\x22]+)",
-                      "[本地路径已省略]", str(value))
+    from .project_index import traces, describe
+    from .project_reports import quote_refs
+    rows = traces(context)
+    if rows:
+        index = ["编号仅用于定位材料。指纹匹配不证明内容真实，题名和笔记可由用户修改。"]
+        index.extend(describe(row) for row in rows)
+        for quote in quotes:
+            index.append(f"引文对应  {quote.document_id} · {quote_refs(quote, rows)}")
+        sections.append(("项目资料与证据索引", index))
     return [(title, [without_paths(value) for value in values]) for title, values in sections]
 
+
+# Do not repeat incidental absolute paths carried in upstream messages or notes.
+def without_paths(value):
+    return re.sub(r"(?<![A-Za-z0-9:/])(?:(?:[A-Za-z]:[\\/]|\\\\)[^\s<>\x22]+|/(?:[^/\s<>\x22]+/)+[^\s<>\x22]+)",
+                  "[本地路径已省略]", str(value))
 
 def markdown_bytes(sections):
     lines = ["# 综合科研案例报告", ""]
@@ -128,6 +138,14 @@ def docx_bytes(sections):
     style.font.name = "Microsoft YaHei"
     style.font.size = Pt(11)
     style.element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
+    header = document.sections[0].header.paragraphs[0]
+    header.add_run("BIORESEARCH    /    项目档案").font.color.rgb = RGBColor(12, 111, 112)
+    footer = document.sections[0].footer.paragraphs[0]
+    footer.add_run("研究记录  ·  请核对来源与局限     /     ")
+    from docx.oxml import OxmlElement
+    page = OxmlElement("w:fldSimple")
+    page.set(qn("w:instr"), "PAGE")
+    footer._p.append(page)
     for name in ("Title", "Heading 1"):
         heading = document.styles[name]
         heading.font.color.rgb = RGBColor(0, 0, 0)
@@ -135,9 +153,15 @@ def docx_bytes(sections):
             border.getparent().remove(border)
     document.add_paragraph("综合科研案例报告", style="Title")
     for title, paragraphs in sections:
-        document.add_heading(title, level=1)
+        heading = document.add_heading(title, level=1)
+        if title == "项目资料与证据索引":
+            heading.paragraph_format.page_break_before = True
         for paragraph in paragraphs:
-            document.add_paragraph(str(paragraph))
+            item = document.add_paragraph(str(paragraph))
+            if title == "项目资料与证据索引" and str(paragraph).startswith("证据编号"):
+                item.paragraph_format.space_before = Pt(10)
+                item.runs[0].font.size = Pt(10)
+                item.runs[0].font.color.rgb = RGBColor(12, 81, 91)
     stream = BytesIO()
     document.save(stream)
     return stream.getvalue()
@@ -149,6 +173,12 @@ def export_report(path, kind, context, version, quotes=(), *, overwrite=False):
         content = markdown_bytes(sections)
     elif kind == "docx":
         content = docx_bytes(sections)
+    elif kind in {"html", "xlsx"}:
+        from .project_index import traces
+        from .project_reports import workbook_bytes, meeting_bytes
+        rows = traces(context)
+        content = (workbook_bytes(sections, rows, quotes, without_paths) if kind == "xlsx"
+                   else meeting_bytes(context, version, rows, quotes, without_paths))
     else:
         raise ValueError("UNSUPPORTED_REPORT_FORMAT")
     atomic_write(path, content, overwrite=overwrite)

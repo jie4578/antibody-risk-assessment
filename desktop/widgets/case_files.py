@@ -273,9 +273,15 @@ class CaseFileActions(QObject):
         return True
 
     def export(self, kind):
-        destination, _ = QFileDialog.getSaveFileName(self.view, "导出综合科研报告", "",
-                                                    "Markdown (*.md)" if kind == "md" else "Word (*.docx)")
+        filters = {"md": "Markdown (*.md)", "docx": "Word (*.docx)",
+                   "xlsx": "Excel (*.xlsx)", "html": "组会演示 (*.html)"}
+        destination, _ = QFileDialog.getSaveFileName(self.view, "导出综合科研报告", "", filters[kind])
         if not destination:
+            return False
+        if not Path(destination).suffix:
+            destination += "." + kind
+        if Path(destination).suffix.lower() != "." + kind:
+            self._message("请使用与报告格式匹配的文件后缀。")
             return False
         exists = Path(destination).exists()
         overwrite = self._overwrite(destination) if exists else False

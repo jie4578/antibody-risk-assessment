@@ -72,6 +72,8 @@ class Workspace(QWidget):
         self.window = window
         self.flow = window.research_workflow
         self.files = self.flow.case.files
+        self.flow.project.config = lambda: window._config
+        window.settings.config_applied.connect(self.flow.project.invalidate_answer)
         self.shortcuts = []
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -98,6 +100,13 @@ class Workspace(QWidget):
             item.setToolTip(f"{item.text()}   Ctrl+{i+1}")
             self.bind(f"Ctrl+{i+1}", lambda row=i: nav.setCurrentRow(row))
         column.addWidget(nav, 1)
+        for text, page, key in (("项目资料库", self.flow.project, "Ctrl+L"),
+                                ("项目问答", self.flow.project.questions, "Ctrl+J")):
+            quick = QPushButton(text + "    " + key)
+            quick.setObjectName("overview")
+            quick.clicked.connect(lambda checked=False, tab=page: self.show_tab(tab))
+            self.bind(key, lambda tab=page: self.show_tab(tab))
+            column.addWidget(quick)
         self.overview = QPushButton("案例概览    Ctrl+K")
         self.overview.setObjectName("overview")
         self.overview.clicked.connect(self.show_case)
@@ -165,7 +174,10 @@ class Workspace(QWidget):
         self.shortcuts.append(shortcut)
 
     def show_case(self):
-        self.flow.tabs.setCurrentWidget(self.flow.case)
+        self.show_tab(self.flow.case)
+
+    def show_tab(self, tab):
+        self.flow.tabs.setCurrentWidget(tab)
         self.window.nav.setCurrentRow(7)
         scroll = self.window.content_scroll
         scroll.verticalScrollBar().setValue(0)
@@ -230,7 +242,8 @@ class Workspace(QWidget):
         recent.addSeparator()
         recent.addAction("清空列表", self.files.recent.clear)
         menu.addSeparator()
-        for kind, title in (("docx", "导出 Word 报告…"), ("md", "导出 Markdown 报告…")):
+        for kind, title in (("docx", "导出 Word 报告…"), ("xlsx", "导出 Excel 证据台账…"),
+                            ("html", "导出组会演示 HTML…"), ("md", "导出 Markdown 报告…")):
             menu.addAction(title, lambda checked=False, k=kind: self.export(k))
         menu.addSeparator()
         backup = menu.addAction("覆盖案例前保留副本（本次启动）")

@@ -40,6 +40,10 @@ def _result_artifact(directory, location, role, expected=None, size=None):
                       "report_data", "paper_result"}
         formats = {"report": {".docx", ".xlsx"}, "chart": {".png"}, "individual_report": {".docx"}}
         allowed = {".json"} if role in json_roles else formats.get(role, set())
+        # Phase 4A sidecar. Hash the declared bytes only, never parse or execute them.
+        if (directory.manifest.name == "report_manifest.json" and role == "report.xlsx.inspect"
+                and location == "report.xlsx.inspect.ndjson"):
+            allowed = {".ndjson"}
         require(suffix in allowed, "UNSUPPORTED_ARTIFACT_FORMAT", "产物类型与已审核结果角色不匹配")
     # Raw snapshots remain metadata-only; no JSON branch is allowed for their role.
     return artifact(directory, location, role, expected, size, read_bytes=not raw)

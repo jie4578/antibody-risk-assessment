@@ -2,7 +2,7 @@
 import json
 import uuid
 
-from PySide6.QtCore import QThreadPool, Qt, Signal, Slot
+from PySide6.QtCore import QThreadPool, Qt, Signal, Slot, QSize
 from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QTabWidget, QVBoxLayout, QWidget)
 
@@ -122,6 +122,24 @@ class ResultImportPanel(QWidget):
         super().closeEvent(event)
 
 
+class WorkflowTabs(QTabWidget):
+    """Keep the large case form from stretching the archive and Q&A views."""
+    def minimumSizeHint(self):
+        if self.currentIndex() >= 3:
+            return self.currentWidget().minimumSizeHint() + QSize(6, 44)
+        return super().minimumSizeHint()
+
+    def sizeHint(self):
+        if self.currentIndex() >= 3:
+            return self.minimumSizeHint().expandedTo(QSize(760, 450))
+        return super().sizeHint()
+
+    def heightForWidth(self, width):
+        if self.currentIndex() >= 3:
+            return self.minimumSizeHint().height()
+        return super().heightForWidth(width)
+
+
 class ResearchWorkflowPage(QWidget):
     def __init__(self, open_existing, parent=None, *, sequence_getter=None):
         super().__init__(parent)
@@ -135,7 +153,8 @@ class ResearchWorkflowPage(QWidget):
             button.clicked.connect(lambda checked=False, target=index: open_existing(target))
             row.addWidget(button)
             self.entry_buttons[index] = button
-        self.tabs = QTabWidget()
+        self.tabs = WorkflowTabs()
+        self.tabs.currentChanged.connect(lambda *_: self.tabs.updateGeometry())
         from desktop.widgets.biolab_summary import BioLabSummaryPanel
         from desktop.widgets.case_overview import CaseOverview
         from desktop.widgets.literature_evidence import LiteratureEvidencePanel
@@ -151,6 +170,10 @@ class ResearchWorkflowPage(QWidget):
         self.tabs.addTab(self.biolab, "实验结果 · 只读")
         self.tabs.addTab(self.literature, "论文与证据 · 只读")
         self.tabs.addTab(self.case, "案例概览与关联")
+        from desktop.widgets.project import ProjectPanel
+        self.project = ProjectPanel(self)
+        self.tabs.addTab(self.project, "项目资料库")
+        self.tabs.addTab(self.project.questions, "项目问答")
         layout.addWidget(self.tabs, 1)
 
     def _reset_intake(self):
