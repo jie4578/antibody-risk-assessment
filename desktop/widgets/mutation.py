@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import importlib.util
+import sys
 
 from PySide6.QtCore import QThreadPool
 from PySide6.QtGui import QColor
@@ -61,10 +63,14 @@ class MutationPage(QWidget):
 
     def _build_esm_llr_section(self):
         self.esm_llr_section = QGroupBox("ESM2 零样本突变耐受度（LLR）与去风险饱和扫描（v3）")
-        self.esm_llr_notice = QLabel(
+        missing_dl = self._missing_esm_dependencies()
+        base_notice = (
             "使用本地 ESM2-150M Masked Marginal 计算单点突变进化/折叠耐受度（无需训练）；"
             "不直接预测抗原结合亲和力（ΔΔG），湿实验验证仍必需。"
         )
+        if missing_dl:
+            base_notice += f"\n提示：当前 Python 环境缺少 {', '.join(missing_dl)}，无法运行本地 ESM2 推理；请改用含 PyTorch 的环境启动或安装可选依赖 \".[dl]\"。"
+        self.esm_llr_notice = QLabel(base_notice)
         self.esm_llr_notice.setWordWrap(True)
         self.esm_llr_button = QPushButton("评估当前突变 LLR")
         self.esm_llr_result = QLabel("当前突变 LLR：尚未计算（点击按钮触发本地推理）")
@@ -109,6 +115,17 @@ class MutationPage(QWidget):
         layout.addLayout(row_derisk)
         layout.addWidget(self.derisk_status)
         layout.addWidget(self.derisk_table)
+
+    def _missing_esm_dependencies(self) -> tuple[str, ...]:
+        if self._esm_scorer is not None and getattr(self._esm_scorer, "_provider", None) is not None:
+            return ()
+        return tuple(name for name in ("torch", "transformers") if importlib.util.find_spec(name) is None)
+
+    def _esm_unavailable_message(self, missing: tuple[str, ...]) -> str:
+        return (
+            f"当前环境（{sys.executable}）未安装 {', '.join(missing)}，无法运行本地 ESM2 零样本推理。"
+            "请使用含 PyTorch 的环境启动（例如 E:\\ANACONDA\\python.exe -m desktop.main），或安装 python -m pip install \".[dl]\"。"
+        )
 
     def _get_esm_scorer(self) -> ESM2MutationScorer:
         if self._esm_scorer is None:
@@ -160,6 +177,10 @@ class MutationPage(QWidget):
         if not mut_text:
             self.esm_llr_result.setText("请先在上方“突变”框输入突变（如 N55Q）。")
             return
+        missing = self._missing_esm_dependencies()
+        if missing:
+            self.esm_llr_result.setText(self._esm_unavailable_message(missing))
+            return
 
         scorer = self._get_esm_scorer()
         token = self._llr_generation
@@ -206,6 +227,10 @@ class MutationPage(QWidget):
         idx = self.derisk_target_combo.currentIndex()
         if idx < 0 or idx >= len(self._v3_liabilities):
             self.derisk_status.setText("请先选择有效的目标风险位点。")
+            return
+        missing = self._missing_esm_dependencies()
+        if missing:
+            self.derisk_status.setText(self._esm_unavailable_message(missing))
             return
         seq = normalize_sequence(self.sequence.toPlainText())
         target = self._v3_liabilities[idx]

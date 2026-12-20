@@ -130,3 +130,49 @@ def actionable_liabilities(chain_analysis: ChainAnalysisV3) -> List[LiabilityHit
 def format_liability_choice(hit: LiabilityHit) -> str:
     pos = f"{hit.start}-{hit.end}" if hit.end != hit.start else str(hit.start)
     return f"{hit.motif}@{pos} [{hit.region}] {category_zh(hit.category)}（{severity_zh(hit.severity)}）"
+
+
+def build_v3_case_snapshot(
+    vh_analysis: Optional[ChainAnalysisV3],
+    paired: Optional[PairedAntibodyAnalysisV3],
+    hits: List[LiabilityHit],
+) -> Optional[dict]:
+    """Build a compact, privacy-safe v3 snapshot for case records and reports (no raw sequences)."""
+    if vh_analysis is None:
+        return None
+
+    def _cdr_lengths(an: Optional[ChainAnalysisV3]) -> dict:
+        if an is None or not an.segmentation.segmented:
+            return {}
+        return {
+            name: len(an.segmentation.region_seq(name))
+            for name in ("CDR1", "CDR2", "CDR3")
+        }
+
+    vl_an = paired.vl if paired is not None else None
+    liab_rows = []
+    for hit in hits:
+        pos = f"{hit.start}-{hit.end}" if hit.end != hit.start else str(hit.start)
+        liab_rows.append({
+            "chain": hit.chain,
+            "position": pos,
+            "motif": hit.motif,
+            "category": category_zh(hit.category),
+            "region": hit.region,
+            "severity": severity_zh(hit.severity),
+        })
+
+    return {
+        "paired": paired is not None,
+        "vh_chain_type": CHAIN_TYPE_ZH.get(vh_analysis.segmentation.chain_type, vh_analysis.segmentation.chain_type),
+        "vh_segmented": bool(vh_analysis.segmentation.segmented),
+        "vh_cdr_lengths": _cdr_lengths(vh_analysis),
+        "vl_chain_type": (
+            CHAIN_TYPE_ZH.get(vl_an.segmentation.chain_type, vl_an.segmentation.chain_type)
+            if vl_an is not None else ""
+        ),
+        "vl_segmented": bool(vl_an.segmentation.segmented) if vl_an is not None else False,
+        "vl_cdr_lengths": _cdr_lengths(vl_an),
+        "biophysics_summary": format_biophysics_summary(vh_analysis, paired),
+        "liabilities": liab_rows,
+    }

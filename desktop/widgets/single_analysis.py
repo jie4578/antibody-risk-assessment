@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QFrame, QTabWidget, QScrollArea, QSizePolicy, QAbs
 from core import analyze_sequence, normalize_sequence, validate_sequence
 from scoring import compute_risk_score
 from desktop.bio_v3_adapter import (
+    build_v3_case_snapshot,
     category_zh,
     format_biophysics_summary,
     format_segmentation_line,
@@ -165,7 +166,7 @@ class SingleAnalysisPage(QWidget):
         vh_an, paired, hits = run_v3_single_or_paired(vh_seq, vl_seq if vl_valid else "")
         if vh_an is None:
             self._clear_v3_output()
-            return
+            return None
         lines = [format_segmentation_line("VH", vh_an)]
         if paired is not None:
             lines.append(format_segmentation_line("VL", paired.vl))
@@ -187,6 +188,7 @@ class SingleAnalysisPage(QWidget):
             )
             for col, value in enumerate(values):
                 self.v3_table.setItem(row, col, QTableWidgetItem(str(value)))
+        return build_v3_case_snapshot(vh_an, paired, hits)
 
     def _build_summary_section(self):
         self.summary_section = QGroupBox("科研决策摘要")
@@ -529,17 +531,24 @@ class SingleAnalysisPage(QWidget):
         risk = compute_risk_score([(self.antibody_id.text() or "sequence", result)])
         self._analysis_result = result
         self._rule_score = risk
+        v3_snapshot = self._update_v3_output(result.sequence, self.vl_sequence.toPlainText())
+        snapshot_payload = dict(
+            rule_version=result.metadata.get("rule_version"),
+            score=risk.overall_score,
+            risk_level=risk.risk_level,
+            sequence_length=result.sequence_length,
+            risks=[dict(position=item.position, motif=item.motif, category=item.category,
+                        region=item.region) for item in result.risks],
+        )
+        if v3_snapshot is not None:
+            snapshot_payload["bio_v3"] = v3_snapshot
         self._case_source = CaseSource(
             self.antibody_id.text().strip() or "sequence",
             hashlib.sha256(result.sequence.encode("ascii")).hexdigest(),
             f"{result.sequence_length} aa · {len(result.risks)} 条规则记录 · "
             f"{risk.overall_score:.2f}（{display_value(risk.risk_level)}）",
             f"单条分析 · 规则版本 {result.metadata.get('rule_version', '未提供')}",
-            json.dumps(dict(rule_version=result.metadata.get("rule_version"), score=risk.overall_score,
-                            risk_level=risk.risk_level, sequence_length=result.sequence_length,
-                            risks=[dict(position=item.position, motif=item.motif, category=item.category,
-                                        region=item.region) for item in result.risks]),
-                       ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False),
+            json.dumps(snapshot_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False),
         )
         self.score.setText(f"{risk.overall_score:.2f}"); self.level.setText(display_value(risk.risk_level)); self.message.setText(""); self.send_mutation_button.setEnabled(bool(self._open_mutation and result.sequence))
         for item in result.risks:
@@ -547,7 +556,6 @@ class SingleAnalysisPage(QWidget):
             for col, value in enumerate((item.position, item.motif, item.category, item.region)):
                 self.table.setItem(row, col, QTableWidgetItem(display_value(value) if col == 3 else str(value)))
             self.table.item(row, 0).setData(32, item)
-        self._update_v3_output(result.sequence, self.vl_sequence.toPlainText())
         self._analysis_ready = True
         self._risk_selected()
         self._update_ml_controls()

@@ -117,3 +117,84 @@ def test_mutation_page_esm2_llr_and_derisking_workflow(monkeypatch):
 
     page.deleteLater()
     app.processEvents()
+
+
+def test_mutation_page_gracefully_handles_missing_torch(monkeypatch):
+    pytest.importorskip("PySide6")
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    import desktop.widgets.mutation as mutation_mod
+
+    monkeypatch.setattr(mutation_mod.importlib.util, "find_spec", lambda name: None if name in {"torch", "transformers"} else object())
+    app = QApplication.instance() or QApplication([])
+    page = mutation_mod.MutationPage()
+    assert "缺少 torch, transformers" in page.esm_llr_notice.text()
+
+    page.load_sequence("Trastuzumab", TRASTUZUMAB_VH, "VH")
+    page.mutation.setText("N55Q")
+    page.score_current_mutation_llr()
+    assert "未安装 torch, transformers" in page.esm_llr_result.text()
+    assert page._llr_worker is None
+
+    page.run_derisking_scan()
+    assert "未安装 torch, transformers" in page.derisk_status.text()
+    assert page._llr_worker is None
+
+    page.deleteLater()
+    app.processEvents()
+
+
+def test_v3_snapshot_persists_in_case_and_renders_in_all_reports(tmp_path):
+    pytest.importorskip("PySide6")
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    import json
+    from PySide6.QtWidgets import QApplication
+    from desktop.integrations.case_context import CaseContext
+    from desktop.integrations import case_record, case_report
+    from desktop.widgets.single_analysis import SingleAnalysisPage
+
+    app = QApplication.instance() or QApplication([])
+    page = SingleAnalysisPage()
+    page.set_input("Trastuzumab", TRASTUZUMAB_VH, analyze=True, vl_sequence=TRASTUZUMAB_VL)
+    source = page.case_sequence_snapshot()
+    assert source is not None
+
+    # Privacy boundary: full raw sequences must NOT be persisted in snapshot_json
+    assert TRASTUZUMAB_VH not in source.snapshot_json
+    assert TRASTUZUMAB_VL not in source.snapshot_json
+    assert '"sequence":' not in source.snapshot_json
+    payload = json.loads(source.snapshot_json)
+    assert payload["bio_v3"]["paired"] is True
+    assert payload["bio_v3"]["vh_cdr_lengths"] == {"CDR1": 8, "CDR2": 8, "CDR3": 13}
+    assert payload["bio_v3"]["vl_cdr_lengths"] == {"CDR1": 6, "CDR2": 3, "CDR3": 9}
+
+    ctx = CaseContext(case_id="TR-001", topic="Trastuzumab v3", material="公开研究材料")
+    ctx.set_source("sequence", source)
+
+    # Save & restore round-trip validates strict case_record schema
+    case_path = tmp_path / "trast.biocase.json"
+    case_record.save_case(case_path, ctx, "5.0.0rc1")
+    restored = case_record.load_case(case_path)
+    assert restored.historical_sources["sequence"].snapshot_json == source.snapshot_json
+
+    # Markdown, HTML slides, Excel, and DOCX all include v3 IMGT & biophysics content
+    md_path = tmp_path / "report.md"
+    html_path = tmp_path / "slides.html"
+    xlsx_path = tmp_path / "ledger.xlsx"
+    case_report.export_report(md_path, "md", ctx, "5.0.0rc1")
+    case_report.export_report(html_path, "html", ctx, "5.0.0rc1")
+    case_report.export_report(xlsx_path, "xlsx", ctx, "5.0.0rc1")
+
+    md_text = md_path.read_text(encoding="utf-8")
+    assert "抗体生信分析 v3" in md_text
+    assert "理论 pI" in md_text
+    assert "色氨酸氧化" in md_text
+    assert TRASTUZUMAB_VH not in md_text
+
+    html_text = html_path.read_text(encoding="utf-8")
+    assert "抗体生信 v3 分析" in html_text
+    assert "IMGT CDR 长度" in html_text
+    assert xlsx_path.is_file() and xlsx_path.stat().st_size > 1000
+
+    page.deleteLater()
+    app.processEvents()

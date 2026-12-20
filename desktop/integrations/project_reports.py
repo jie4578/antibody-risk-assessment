@@ -1,6 +1,7 @@
 """Local project reports. Workbook values are literal text; slides are static and offline."""
 from html import escape
 from io import BytesIO
+import json
 import textwrap
 
 from .project_index import HEADERS, KINDS
@@ -86,6 +87,23 @@ def meeting_bytes(context, version, rows, quotes, sanitize):
                     "BioResearch Workbench  " + version])
     add("人工记录与进展", ["用户填写，尚需核验", context.findings or "尚未填写研究发现",
                           context.notes or "尚未填写研究备注"])
+    seq_source = context.sources.get("sequence")
+    if seq_source is not None:
+        seq_data = json.loads(seq_source.snapshot_json)
+        v3 = seq_data.get("bio_v3")
+        if isinstance(v3, dict):
+            v3_lines = [f"抗体对象  {seq_source.identifier}"]
+            if v3.get("vh_segmented"):
+                vh_l = v3.get("vh_cdr_lengths") or {}
+                v3_lines.append(f"VH ({v3.get('vh_chain_type', 'VH')}) IMGT CDR 长度: {vh_l.get('CDR1', '-')}/{vh_l.get('CDR2', '-')}/{vh_l.get('CDR3', '-')} aa")
+            if v3.get("paired") and v3.get("vl_segmented"):
+                vl_l = v3.get("vl_cdr_lengths") or {}
+                v3_lines.append(f"VL ({v3.get('vl_chain_type', 'VL')}) IMGT CDR 长度: {vl_l.get('CDR1', '-')}/{vl_l.get('CDR2', '-')}/{vl_l.get('CDR3', '-')} aa")
+            if v3.get("biophysics_summary"):
+                v3_lines.extend(str(v3["biophysics_summary"]).splitlines())
+            high_hits = [h for h in v3.get("liabilities", []) if h.get("severity") in ("高", "中")]
+            v3_lines.append(f"v3 检出扩展风险 {len(v3.get('liabilities', []))} 项（中高危 {len(high_hits)} 项）")
+            add("抗体生信 v3 分析", v3_lines)
     for kind, title in (("bio", "BioLab 成果"), ("paper", "批次文献"), ("pdf", "本地参考资料"),
                         ("batch", "文献批次"), ("sequence", "分析记录")):
         subset = [r for r in rows if r.item.kind == kind]

@@ -37,7 +37,34 @@ def report_sections(context, version, quotes=()):
                     lines.append(f"{label}  {data.get(key, '未提供')}")
                 for item in data.get("risks", []):
                     lines.append(f"风险位点  {item['position']} · {item['motif']} · {item['category']} · {item['region']}")
-                lines.append("规则扫描属于计算预测，不能代替化学稳定性和可开发性实验验证。")
+                v3 = data.get("bio_v3")
+                if isinstance(v3, dict):
+                    lines.append("抗体生信分析 v3（IMGT 保守锚点切分 + 理化面板 + 双链扩展风险）")
+                    if v3.get("vh_segmented"):
+                        vh_lens = v3.get("vh_cdr_lengths") or {}
+                        lines.append(
+                            f"VH 切分（{v3.get('vh_chain_type', 'VH')}）  "
+                            f"CDR1={vh_lens.get('CDR1', '-')} aa · CDR2={vh_lens.get('CDR2', '-')} aa · CDR3={vh_lens.get('CDR3', '-')} aa"
+                        )
+                    else:
+                        lines.append(f"VH 切分（{v3.get('vh_chain_type', '未识别')}）  未匹配标准 IMGT 锚点")
+                    if v3.get("paired"):
+                        if v3.get("vl_segmented"):
+                            vl_lens = v3.get("vl_cdr_lengths") or {}
+                            lines.append(
+                                f"VL 切分（{v3.get('vl_chain_type', 'VL')}）  "
+                                f"CDR1={vl_lens.get('CDR1', '-')} aa · CDR2={vl_lens.get('CDR2', '-')} aa · CDR3={vl_lens.get('CDR3', '-')} aa"
+                            )
+                        else:
+                            lines.append(f"VL 切分（{v3.get('vl_chain_type', '未识别')}）  未匹配标准 IMGT 锚点")
+                    if v3.get("biophysics_summary"):
+                        lines.extend(str(v3["biophysics_summary"]).splitlines())
+                    for item in v3.get("liabilities", []):
+                        lines.append(
+                            f"v3 扩展风险  [{item['chain']}] {item['position']} · {item['motif']} · "
+                            f"{item['category']} · {item['region']} · 严重度 {item['severity']}"
+                        )
+                lines.append("规则扫描与理化计算属于计算预测，不能代替化学稳定性和可开发性实验验证。")
             else:
                 for key, label in (("state", "接入状态"), ("source_state", "上游任务状态"), ("experiment", "分析类型")):
                     lines.append(label + "  " + str(data.get(key, "未提供")))

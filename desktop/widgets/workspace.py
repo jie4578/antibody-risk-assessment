@@ -137,6 +137,7 @@ class Workspace(QWidget):
         self.save_button.setObjectName("primary")
         self.more = QPushButton("更多")
         self.menu = QMenu(self.more)
+        self._recent_menu = None
         self.menu.aboutToShow.connect(self.populate_menu)
         self.more.setMenu(self.menu)
         for button in (self.open_button, self.save_button, self.more):
@@ -234,7 +235,9 @@ class Workspace(QWidget):
         menu.clear()
         menu.addAction("新建案例\tCtrl+N", self.new_case)
         menu.addAction("案例另存为…\tCtrl+Shift+S", self.save_as)
-        recent = menu.addMenu("最近的案例（本次启动）")
+        recent = QMenu("最近的案例（本次启动）", menu)
+        self._recent_menu = recent
+        menu.addMenu(recent)
         recent.setEnabled(bool(self.files.recent))
         for path in self.files.recent:
             label = self.fontMetrics().elidedText(str(path), Qt.ElideMiddle, 460).replace("&", "&&")

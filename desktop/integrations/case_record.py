@@ -163,6 +163,29 @@ def _snapshot_types(snapshot, kind):
                 raise ValueError("CASE_INVALID_RISK_POSITION")
             for key in ("motif", "category", "region"):
                 _text(item[key], 4096)
+        if "bio_v3" in snapshot:
+            v3 = snapshot["bio_v3"]
+            _object(v3, {"paired", "vh_chain_type", "vh_segmented", "vh_cdr_lengths",
+                         "vl_chain_type", "vl_segmented", "vl_cdr_lengths",
+                         "biophysics_summary", "liabilities"})
+            for flag in ("paired", "vh_segmented", "vl_segmented"):
+                if type(v3[flag]) is not bool:
+                    raise ValueError("CASE_INVALID_SNAPSHOT")
+            for key in ("vh_chain_type", "vl_chain_type"):
+                _text(v3[key], 100)
+            _text(v3["biophysics_summary"], 4096)
+            for lengths_key in ("vh_cdr_lengths", "vl_cdr_lengths"):
+                lengths = v3[lengths_key]
+                if not isinstance(lengths, dict) or not set(lengths).issubset({"CDR1", "CDR2", "CDR3"}):
+                    raise ValueError("CASE_INVALID_SNAPSHOT")
+                for val in lengths.values():
+                    _number(val, integer=True)
+            if not isinstance(v3["liabilities"], list):
+                raise ValueError("CASE_INVALID_RISKS")
+            for item in v3["liabilities"]:
+                _object(item, {"chain", "position", "motif", "category", "region", "severity"})
+                for key in ("chain", "position", "motif", "category", "region", "severity"):
+                    _text(item[key], 200)
         return
     for key in ("state", "source_state", "experiment", "contract_revision"):
         _text(snapshot[key], 4096)
@@ -229,7 +252,10 @@ def _source(value, kind):
                       "limitations", "artifacts", "elisa", "citation_counts", "documents"})
     # Old display-only handoffs can be saved without inventing missing measurements.
     if snapshot != {}:
-        _object(snapshot, required)
+        if kind == "sequence" and isinstance(snapshot, dict) and set(snapshot) == (required | {"bio_v3"}):
+            pass
+        else:
+            _object(snapshot, required)
         _snapshot_types(snapshot, kind)
     return CaseSource(**value)
 
