@@ -376,3 +376,26 @@ def test_check_result_cannot_land_after_switch_or_replacement(win, tmp_path, mon
     pump(QApplication.instance(), lambda: panel.loader is None)
     assert panel.add.isEnabled() and not panel.context.source_checks
     assert not panel.record_check.isEnabled()
+
+
+def test_practice_case_report_and_actual_pdf_copies_match(win, tmp_path, monkeypatch):
+    folder = DEMO.parent / "handoff"
+    # Use a copy, never change the packaged fixture when trying the UI.
+    root = shutil.copytree(folder, tmp_path / "交接练习")
+    case = root / "交接练习.biocase.json"
+    digest = sha256(case.read_bytes()).hexdigest()
+    assert digest in (root / "交接报告.md").read_text(encoding="utf8")
+    assert digest[:12] in (root / "先读我.txt").read_text(encoding="utf-8-sig")
+    panel = win.research_workflow.project
+    assert panel.case.files.open_path(case)
+    win.workspace.show_tab(panel)
+    QApplication.processEvents()
+    assert panel.current().pending and len(panel.rows) == 1
+    assert digest[:12] in panel.version_label.text()
+    compare_click(panel, monkeypatch, root / "副本甲/附件01.pdf")
+    assert panel.current().checks[-1].outcome == "different"
+    record_click(panel)
+    compare_click(panel, monkeypatch, root / "副本乙/组会材料.pdf")
+    assert panel.current().checks[-1].matched
+    assert "QA-07" in panel.current().item.note and len(panel.rows) == 1
+    assert sha256(case.read_bytes()).hexdigest() == digest
