@@ -16,11 +16,28 @@ def plain(value):
     return re.sub(r"(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])", r"\\_", text)
 
 
-def report_sections(context, version, quotes=()):
+def _check_quote_sources(context, quotes):
+    if not quotes:
+        return
+    active = context.sources.get("literature")
+    if active:
+        documents = json.loads(active.snapshot_json).get("documents", [])
+        ids = {(doc["document_id"], doc["source_content_sha256"]) for doc in documents}
+        if all(q.batch_id == active.identifier and q.batch_manifest_sha256 == active.sha256
+               and (q.document_id, q.source_content_sha256) in ids for q in quotes):
+            return
+    raise ValueError("所选引文与当前文献批次不一致。请重新接入批次后勾选引文。")
+
+
+def report_sections(context, version, quotes=(), *, revision=None):
+    _check_quote_sources(context, quotes)
     sections = [("案例基本信息", [
         f"案例编号  {context.case_id}", f"研究主题  {context.topic}", f"材料类型  {context.material}",
         f"导出 UTC  {utc_now()}", f"应用版本  {version}",
         "本报告区分当前核验结果、历史记录及用户研究判断。",
+    ]), ("交接核对", [
+        revision or "草稿 · 未核对已保存的案例文件",
+        "案例文件指纹仅用于核对文件版本。来源核对状态和勾选的引文以本次导出为准，重开后需重新核对。",
     ])]
     for kind, title in SOURCE_LABELS.items():
         current = context.sources.get(kind)
@@ -194,8 +211,8 @@ def docx_bytes(sections):
     return stream.getvalue()
 
 
-def export_report(path, kind, context, version, quotes=(), *, overwrite=False):
-    sections = report_sections(context, version, quotes)
+def export_report(path, kind, context, version, quotes=(), *, overwrite=False, revision=None):
+    sections = report_sections(context, version, quotes, revision=revision)
     if kind == "md":
         content = markdown_bytes(sections)
     elif kind == "docx":
@@ -205,7 +222,7 @@ def export_report(path, kind, context, version, quotes=(), *, overwrite=False):
         from .project_reports import workbook_bytes, meeting_bytes
         rows = traces(context)
         content = (workbook_bytes(sections, rows, quotes, without_paths) if kind == "xlsx"
-                   else meeting_bytes(context, version, rows, quotes, without_paths))
+                   else meeting_bytes(context, version, rows, quotes, without_paths, dict(sections)["交接核对"]))
     else:
         raise ValueError("UNSUPPORTED_REPORT_FORMAT")
     atomic_write(path, content, overwrite=overwrite)

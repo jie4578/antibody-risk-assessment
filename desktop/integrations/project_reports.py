@@ -2,6 +2,7 @@
 from html import escape
 from io import BytesIO
 import json
+import re
 import textwrap
 
 from .project_index import HEADERS, KINDS
@@ -60,31 +61,40 @@ def workbook_bytes(sections, rows, quotes, sanitize):
 
 
 def quote_refs(q, rows):
-    return ", ".join(row.item.ref for row in rows if (
-        row.item.kind == "batch" and row.item.origin_id == q.batch_id
-        or row.item.kind in ("paper", "pdf") and q.source_content_sha256
-        and row.item.digest == q.source_content_sha256
-    )) or "未匹配"
+    # A copy of a PDF in a different batch is not the provenance of this quotation.
+    manifest = q.batch_manifest_sha256
+    batches = [r.item.ref for r in rows if r.item.kind == "batch" and manifest
+               and r.item.origin_id == q.batch_id and r.item.manifest == manifest]
+    if not batches:
+        return "未匹配"
+    papers = [r.item.ref for r in rows if r.item.kind == "paper" and q.source_content_sha256
+              and r.item.manifest == manifest and r.item.origin_id == q.document_id
+              and r.item.digest == q.source_content_sha256]
+    return ", ".join([*papers, *batches])
 
 
 def page_range(q):
     return f"{q.page_start}–{q.page_end}" if q.page_start and q.page_end else "未提供"
 
 
-def meeting_bytes(context, version, rows, quotes, sanitize):
+def meeting_bytes(context, version, rows, quotes, sanitize, handoff):
     slides = []
 
     def add(title, values):
         chunks = []
         for value in values:
             for paragraph in sanitize(value).splitlines():
-                chunks.extend(textwrap.wrap(paragraph, 42, replace_whitespace=False))
+                if re.fullmatch(r".{0,20}SHA256 +[0-9a-f]{64}", paragraph):
+                    chunks.append(paragraph)
+                else:
+                    chunks.extend(textwrap.wrap(paragraph, 42, replace_whitespace=False))
         for n in range(0, len(chunks), 7):
             slides.append((title + (" · 续" if n else ""), chunks[n:n+7]))
 
     add("项目简报", [context.topic or "未填写研究主题", "案例  " + (context.case_id or "未编号"),
                     "材料  " + (context.material or "未选择"), f"{len(rows)} 条索引记录  /  {len(quotes)} 条已选引文",
                     "BioResearch Workbench  " + version])
+    add("交接核对", handoff)
     add("人工记录与进展", ["用户填写，尚需核验", context.findings or "尚未填写研究发现",
                           context.notes or "尚未填写研究备注"])
     seq_source = context.sources.get("sequence")

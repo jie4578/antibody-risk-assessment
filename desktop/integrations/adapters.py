@@ -350,7 +350,8 @@ def _literature(directory, for_reader=False):
                                              source_file=source, source_alias=doc["source_alias"], batch_id=task,
                                              location_status=location,
                                              category=category if isinstance(category, str) and 0 < len(category) <= 4096 else None,
-                                             has_raw_quote=bool(raw_quote)))
+                                               has_raw_quote=bool(raw_quote),
+                                               batch_manifest_sha256=directory.ledger[directory.manifest][1]))
                     require(len(evidence) <= 2000, "RESULT_LIMIT", "证据条数超过本轮展示范围")
         if doc.get("individual_report"):
             report = _result_artifact(directory, doc["individual_report"], "individual_report")

@@ -287,6 +287,15 @@ class CaseFileActions(QObject):
         self.notification.emit("已打开案例。历史来源需重新核验。")
         return True
 
+    def report_revision(self):
+        if not self.path or self.dirty():
+            return "草稿 · 尚未保存当前修改，无法对应已保存的案例版本"
+        try:
+            digest = check_revision(self.path, self.view.context.file_sha256)
+        except ValueError:
+            return "版本冲突 · 磁盘案例已变化或不可用，本报告来自窗口中的副本"
+        return f"已保存版本  {digest[:12]}\n案例文件 SHA256  {digest}"
+
     def export(self, kind):
         filters = {"md": "Markdown (*.md)", "docx": "Word (*.docx)",
                    "xlsx": "Excel (*.xlsx)", "html": "组会演示 (*.html)"}
@@ -305,9 +314,11 @@ class CaseFileActions(QObject):
         quotes = tuple(quote for i, quote in enumerate(self._quotes)
                        if self.quote_list.item(i).checkState() == Qt.CheckState.Checked)
         try:
-            export_report(destination, kind, self.view.context, project_version(), quotes, overwrite=overwrite)
+            revision = self.report_revision()
+            export_report(destination, kind, self.view.context, project_version(), quotes,
+                          overwrite=overwrite, revision=revision)
         except (OSError, ValueError, RuntimeError) as exc:
             self._message("报告导出失败；案例和当前计算快照仍保留。 " + str(exc))
             return False
-        self._message("综合报告已导出至用户选择的本地文件。")
+        self._message("综合报告已导出至本地文件。" + revision.splitlines()[0])
         return True
