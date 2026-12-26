@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from PySide6.QtCore import QIODevice, QSaveFile
+from PySide6.QtCore import QIODevice, QLockFile, QSaveFile
 
 from .case_context import Association, CaseContext, CaseSource, MATERIALS, RELATIONSHIPS, SOURCE_LABELS
 from .common import _pinned_file
@@ -333,7 +333,21 @@ def _case_bytes(path):
 
 
 def load_case(path):
-    return restore(_json(_case_bytes(path).decode("utf-8-sig")))
+    raw = _case_bytes(path)
+    context = restore(_json(raw.decode("utf-8-sig")))
+    context.file_sha256 = sha256(raw).hexdigest()
+    return context
+
+
+def check_revision(path, expected=None):
+    """Only compare the explicitly selected case, never paths declared inside it."""
+    try:
+        actual = sha256(_case_bytes(path)).hexdigest()
+        if expected is None or actual == expected:
+            return actual
+    except (OSError, ValueError):
+        pass
+    raise ValueError("磁盘案例已变化、移走或无法读取。未覆盖文件，请先“另存为”新副本，再打开原案例核对。")
 
 
 def backup_case(path):
@@ -350,7 +364,7 @@ def backup_case(path):
     return target
 
 
-def atomic_write(path, content, *, overwrite=False):
+def atomic_write(path, content, *, overwrite=False, expected_sha256=None):
     target = Path(os.path.abspath(path))
     if target.is_symlink() or (target.exists() and not target.is_file()):
         raise ValueError("OUTPUT_NOT_REGULAR")
@@ -368,6 +382,12 @@ def atomic_write(path, content, *, overwrite=False):
         if output.write(content) != len(content):
             output.cancelWriting()
             raise OSError("OUTPUT_WRITE_FAILED")
+        if expected_sha256 is not None:
+            try:
+                check_revision(target, expected_sha256)
+            except ValueError:
+                output.cancelWriting()
+                raise
         if not output.commit():
             raise OSError("OUTPUT_COMMIT_FAILED")
         if not overwrite:
@@ -385,10 +405,25 @@ def atomic_write(path, content, *, overwrite=False):
         Path(staging).unlink(missing_ok=True)
 
 
-def save_case(path, context, app_version, *, overwrite=False):
+def save_case(path, context, app_version, *, overwrite=False, expected_sha256=None):
     value = validate(document(context, app_version))
     data = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False)+"\n").encode("utf8")
     if len(data) > MAX_CASE_BYTES:
         raise ValueError("案例超过 2 MB，请减少资料或笔记。")
-    atomic_write(path, data, overwrite=overwrite)
+    if expected_sha256 is not None and not overwrite:
+        raise ValueError("未覆盖原案例，请另存为新副本。")
+    if overwrite:
+        # Cooperating windows serialize the final comparison and atomic replacement.
+        # Other editors need not honour this lock, so check the bytes just before commit.
+        lock = QLockFile(str(Path(path).absolute()) + ".lock")
+        lock.setStaleLockTime(0)
+        if not lock.tryLock(0):
+            raise OSError("案例正由另一个窗口保存或无法加锁。请稍后重试或另存为。")
+        try:
+            atomic_write(path, data, overwrite=True, expected_sha256=expected_sha256)
+        finally:
+            lock.unlock()
+    else:
+        atomic_write(path, data)
+    context.file_sha256 = sha256(data).hexdigest()
     return value

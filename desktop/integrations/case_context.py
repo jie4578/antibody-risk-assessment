@@ -42,6 +42,8 @@ class CaseContext:
     library: dict = field(default_factory=dict)
     # Session-only evidence of a read. This is never restored from a case file.
     checked_refs: set[str] = field(default_factory=set, repr=False)
+    # Exact bytes read or successfully written. Never trust a revision inside the JSON.
+    file_sha256: str = field(default="", repr=False, compare=False)
 
     def set_source(self, name: str, source: CaseSource | None) -> bool:
         if name not in SOURCE_LABELS:

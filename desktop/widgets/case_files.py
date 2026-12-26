@@ -1,10 +1,13 @@
 """Explicit case file actions within the existing workflow page."""
+import os
 from pathlib import Path
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QPlainTextEdit, QPushButton)
 from desktop.integrations.case_context import CaseContext, MATERIALS, SOURCE_LABELS
-from desktop.integrations.case_record import LIMITATIONS, backup_case, canonical, document, load_case, save_case
+from desktop.integrations.case_record import (
+    LIMITATIONS, backup_case, canonical, check_revision, document, load_case, save_case,
+)
 from desktop.integrations.case_report import export_report
 from desktop.version import project_version
 
@@ -94,7 +97,10 @@ class CaseFileActions(QObject):
         self.file_status.setText(("有未保存修改" if dirty else "已保存或尚无修改") +
                                 (" · " + self.path.name if self.path else " · 未选择案例文件"))
         context = self.view.context
-        lines = ["历史记录与当前核验"]
+        lines = []
+        if self.path and context.file_sha256:
+            lines.append("上次保存或打开的案例文件 SHA256  " + context.file_sha256)
+        lines.append("历史记录与当前核验")
         for kind, label in SOURCE_LABELS.items():
             old = context.historical_sources.get(kind)
             lines.append(label + " · " + context.source_status(kind))
@@ -171,11 +177,19 @@ class CaseFileActions(QObject):
         self.notification.emit(text)
 
     def _save_to(self, destination):
+        case = self.view.context
+        same_file = self.path is not None and Path(os.path.abspath(self.path)) == Path(os.path.abspath(destination))
         exists = Path(destination).exists()
+        expected = None
+        if same_file or exists:
+            try:
+                expected = check_revision(destination, case.file_sha256 if same_file else None)
+            except ValueError as exc:
+                self._message(str(exc))
+                return False
         overwrite = self._overwrite(destination) if exists else False
         if exists and not overwrite:
             return False
-        case = self.view.context
         selected = (self.view.relationship.currentText(), self.view.basis.text())
         actual = (case.association.kind, case.association.basis) if case.association else ("未关联", "")
         if selected != actual:
@@ -189,7 +203,8 @@ class CaseFileActions(QObject):
                 self._message("无法备份既有案例，未覆盖原文件。请使用“另存为”。")
                 return False
         try:
-            saved = save_case(destination, case, project_version(), overwrite=overwrite)
+            saved = save_case(destination, case, project_version(), overwrite=overwrite,
+                              expected_sha256=expected)
         except (OSError, ValueError) as exc:
             self._message("案例保存失败，先前文件保留。 " + str(exc))
             return False
