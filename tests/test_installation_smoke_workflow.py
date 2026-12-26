@@ -76,3 +76,9 @@ def test_launcher_only_accepts_fixed_smoke_phases():
     assert ast.literal_eval(allowed[0].value) == ("basic", "create", "restore")
     assert not any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"eval","exec"}
                    for node in ast.walk(tree))
+
+
+def test_synthetic_handoff_smoke_uses_the_four_local_writers(qt_application, tmp_path):
+    pytest.importorskip("docx")
+    smoke._handoff_check(tmp_path)
+    assert {p.suffix for p in tmp_path.glob("交接.*")} == {".md", ".docx", ".xlsx", ".html"}

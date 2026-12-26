@@ -15,6 +15,8 @@ datas = [(str(root / 'LICENSE'), '.'), (str(root / 'example_antibodies.csv'), 'e
          (str(resources / 'THIRD_PARTY_NOTICES'), 'THIRD_PARTY_NOTICES'),
          (str(resources / 'VERSION.txt'), '.'),
          (str(root / 'docs/INSTALL_WINDOWS.md'), 'docs'),
+         (str(root / 'docs/V5.0.md'), 'docs'),
+         (str(root / 'docs/V4.5.md'), 'docs'),
          (str(root / 'docs/ML_DEPLOYMENT_CHECKLIST.md'), 'docs')]
 datas += [(str(root / 'docs/WINDOWS_THIRD_PARTY_AUDIT.md'), 'docs')]
 datas += [(str(root / 'docs/WINDOWS_DELIVERY_ACCEPTANCE.md'), 'docs')]

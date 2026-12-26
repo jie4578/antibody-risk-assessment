@@ -1,6 +1,8 @@
 # BioResearch Workbench
 
-**Local-first research workbench for antibody developability and protein engineering** (`5.0.0rc1` source candidate)
+**Local-first research workbench for antibody developability and protein engineering** (`5.0.0rc2` local candidate)
+
+Open a case with Ctrl+O and use Ctrl+L to compare a selected local file against its saved registration. Record review notes, save a separate copy with Ctrl+Shift+S, then export the report. The [handoff guide](docs/V5.0.md) is in Chinese.
 
 Combines **antibody bioinformatics (`IMGT` conserved-anchor segmentation + paired Fv biophysics)**, **zero-shot `ESM2-150M` mutation tolerance & liability de-risking**, **leakage-audited ML benchmarks**, **enzyme kinetics fitting with profile-likelihood diagnostics**, and **traceable case & multi-format report exports** inside a single PySide6 desktop application. Built for research decision support, not clinical diagnosis or wet-lab replacement.
 

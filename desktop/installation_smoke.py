@@ -35,6 +35,7 @@ def _basic_run():
         comparison = compare_mutation("NNST", "N1Q", "INSTALL-SYNTHETIC", "VH")
         assert comparison.original_sequence != comparison.mutant_sequence
         with tempfile.TemporaryDirectory() as folder:
+            _handoff_check(Path(folder))
             source = Path(folder) / "synthetic.csv"
             source.write_text("antibody_id,VH,VL\nDUP,NNST,ACD\nDUP,AAANVSTT,MMM\n", encoding="utf-8")
             batch = analyze_file(source)
@@ -68,7 +69,46 @@ def _basic_run():
             "xlsx_export": "PASS", "mutation": "PASS", "missing_ml_startup": "PASS",
             "model_loaded": False, "trained": False, "provider_called": False,
             "keyring_backend": "WinVaultKeyring", "provider_sdk_importable": True,
+            "local_handoff": "PASS", "handoff_reports": ["md", "docx", "xlsx", "html"],
             "clean_windows_qualification": False}
+
+
+def _handoff_check(root):
+    """Use the shipped readers and writers against one isolated synthetic case."""
+    from hashlib import sha256
+    from unittest.mock import patch
+    from PySide6.QtWidgets import QFileDialog
+    from desktop.integrations.case_context import CaseContext
+    from desktop.integrations.case_record import load_case, save_case
+    from desktop.integrations.project_index import local_pdf, merge, traces
+    from desktop.integrations.source_check import compare_original
+    from desktop.version import project_version
+    from desktop.widgets.case_overview import CaseOverview
+
+    source = root / "附件.pdf"
+    source.write_bytes(b"%PDF-1.4\nsynthetic file v1\n%%EOF")
+    entry = local_pdf(source)
+    ctx = CaseContext(case_id="SYNTHETIC-HANDOFF", material="合成演示")
+    merge(ctx, [entry])
+    case_path = root / "移交.biocase.json"
+    save_case(case_path, ctx, project_version())
+    original = case_path.read_bytes()
+    restored = load_case(case_path)
+    assert traces(restored)[0].pending and compare_original(entry, source).matched
+    source.write_bytes(b"%PDF-1.4\nsynthetic file v2\n%%EOF")
+    view = CaseOverview(lambda: None)
+    assert view.files.open_path(case_path)
+    result = compare_original(view.context.library[entry.ref], source)
+    assert result.outcome == "different"
+    view.context.source_checks[entry.ref] = {result.scope: result}
+    for kind in ("md", "docx", "xlsx", "html"):
+        dest = root / ("交接." + kind)
+        with patch.object(QFileDialog, "getSaveFileName", return_value=(str(dest), "")):
+            assert view.files.export(kind) and dest.stat().st_size > 0
+    text = (root / "交接.md").read_text(encoding="utf8")
+    assert sha256(original).hexdigest() in text and "PDF 不一致" in text
+    assert not view.files.dirty() and case_path.read_bytes() == original
+    view.deleteLater()
 
 
 def _write(path, value):

@@ -23,7 +23,7 @@ jobs:
         shell: pwsh
         run: |
           $version = python -c "from desktop.version import project_version; print(project_version())"
-          if ($LASTEXITCODE -ne 0 -or $version -ne '5.0.0rc1') { throw 'Unexpected candidate version' }
+          if ($LASTEXITCODE -ne 0 -or $version -ne '5.0.0rc2') { throw 'Unexpected candidate version' }
           "APP_VERSION=$version" >> $env:GITHUB_ENV
       - name: Build dependencies in dedicated interpreter
         run: python -m pip install -r packaging/windows/requirements-build.txt
