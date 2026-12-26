@@ -112,6 +112,9 @@ def merge(context, entries):
         entry.checked()
         old = staged.get(entry.ref)
         if old is not None:
+            if (old.kind, old.digest, old.origin_id, old.manifest, old.locator) != (
+                    entry.kind, entry.digest, entry.origin_id, entry.manifest, entry.locator):
+                raise ValueError(f"{old.ref} 的来源或定位与登记不符。本批未写入，请先核对原件。")
             entry = replace(entry, title=old.title, doi=old.doi, tags=old.tags, note=old.note)
         staged[entry.ref] = entry
         checked.add(entry.ref)
@@ -127,10 +130,13 @@ class Trace:
     item: Entry
     status: str
     stored: bool
+    pending: bool = False
+    checks: tuple = ()
 
     def fields(self):
         e = self.item
-        return [e.ref, KINDS[e.kind], e.title, self.status, e.origin_id, e.locator, e.digest,
+        coverage = "\n".join([self.status, *(check.detail() for check in self.checks)])
+        return [e.ref, KINDS[e.kind], e.title, coverage, e.origin_id, e.locator, e.digest,
                 e.manifest, e.doi, e.tags, e.note]
 
     def search_text(self):
@@ -145,18 +151,32 @@ def traces(context):
     rows = {}
     for ref, entry in context.library.items():
         state = "历史登记 · 待复核"
+        pending = True
         if ref in context.checked_refs:
             state = {"pdf": "本次文件指纹已读", "bio": "本次清单已读", "paper": "本次批次已读 · 未核原文"}[entry.kind]
-        rows[ref] = Trace(entry, state, True)
+            pending = entry.kind == "paper"
+        checks = tuple(context.source_checks.get(ref, {}).values())
+        if checks:
+            issues = [check.status for check in checks if not check.matched]
+            pending = bool(issues) or (entry.kind == "paper" and len(checks) == 1)
+            if issues:
+                state = " · ".join(issues)
+            elif entry.kind == "paper" and len(checks) == 1:
+                other = "清单" if checks[0].scope == "PDF" else "PDF"
+                state = f"{checks[0].status} · {other}待复核"
+            else:
+                state = "清单和 PDF 一致" if entry.kind == "paper" else checks[0].status
+        rows[ref] = Trace(entry, state, True, pending, checks)
     for name, source in {**context.historical_sources, **context.sources}.items():
         kind = {"sequence": "sequence", "biolab": "bio", "literature": "batch"}[name]
         item = Entry(kind, source.summary, source.sha256, source.identifier,
                      source.sha256 if kind != "sequence" else "")
         old = rows.get(item.ref)
         if not old:
-            rows[item.ref] = Trace(item, context.source_status(name), False)
-        elif name in context.sources and item.ref not in context.checked_refs:
-            rows[item.ref] = Trace(old.item, "当前清单匹配 · 登记内容待复核", True)
+            status, pending = context.source_review(name)
+            rows[item.ref] = Trace(item, status, False, pending)
+        elif name in context.sources and item.ref not in context.checked_refs and not old.checks:
+            rows[item.ref] = Trace(old.item, "当前清单匹配 · 登记内容待复核", True, True)
     return list(rows.values())
 
 
@@ -203,6 +223,8 @@ def answer(question, rows, context, intent=None, refs=()):
     hits = [r for r in rows if any(key in r.search_text() for key in keys)]
     if intent == "search":
         hits = [r for r in rows if r.item.ref in refs]
+    if not intent and not terms and q.rstrip("？?") in {"哪些资料待复核", "待复核", "待复核资料"}:
+        intent = "pending"
     if not intent and (hits or terms):
         intent = "search"
     if not intent:
@@ -217,11 +239,11 @@ def answer(question, rows, context, intent=None, refs=()):
         return ("人工记录 · 未独立核验\n研究发现  " + (context.findings or "未填写") +
                 "\n研究备注  " + (context.notes or "未填写") + "\n来源  当前案例的研究发现与备注"), []
     labels = dict(overview="项目索引", bio="BioLab 成果", papers="文献与批次",
-                  pending="待复核的历史资料", search="匹配的资料")
+                  pending="待复核的资料", search="匹配的资料")
     if intent == "search":
         rows = hits
     elif intent == "pending":
-        rows = [r for r in rows if "待复核" in r.status or "未重新" in r.status or "缺失" in r.status or "变化" in r.status]
+        rows = [r for r in rows if r.pending]
     elif intent == "bio":
         rows = [r for r in rows if r.item.kind == "bio"]
     elif intent == "papers":

@@ -127,7 +127,7 @@ def meeting_bytes(context, version, rows, quotes, sanitize, handoff):
     add("局限与说明", [*LIMITATIONS, *[v for v in context.scientific_limitations or () if v not in LIMITATIONS]])
     for r in rows:
         e = r.item
-        add("证据附录", [e.ref + " · " + KINDS[e.kind], e.title, r.status,
+        add("证据附录", [e.ref + " · " + KINDS[e.kind], e.title, r.status, *(c.detail() for c in r.checks),
                          e.origin_id, e.locator, "来源 SHA256  " + e.digest,
                          ("清单 SHA256  " + e.manifest) if e.manifest else "", e.doi])
     html = ['''<!doctype html><html lang="zh-CN"><meta charset="utf-8">

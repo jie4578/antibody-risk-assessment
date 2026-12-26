@@ -31,14 +31,24 @@ def _check_quote_sources(context, quotes):
 
 def report_sections(context, version, quotes=(), *, revision=None):
     _check_quote_sources(context, quotes)
+    from .project_index import traces, describe
+    from .project_reports import quote_refs
+    rows = traces(context)
+    checked = [r for r in rows if r.checks]
+    issues = [r for r in checked if any(not check.matched for check in r.checks)]
+    handoff = [revision or "草稿 · 未核对已保存的案例文件"]
+    if rows:
+        handoff.append(f"索引 {len(rows)} 条 · 本次核对原件 {len(checked)} 条 · "
+                       f"其中异常 {len(issues)} 条 · 共待复核 {sum(r.pending for r in rows)} 条")
+        if issues:
+            handoff.append("异常编号  " + "、".join(r.item.ref for r in issues[:5])
+                           + (" 等，详见证据索引。" if len(issues) > 5 else ""))
+    handoff.append("案例文件指纹仅用于核对文件版本。来源核对状态和勾选的引文以本次导出为准，重开后需重新核对。")
     sections = [("案例基本信息", [
         f"案例编号  {context.case_id}", f"研究主题  {context.topic}", f"材料类型  {context.material}",
         f"导出 UTC  {utc_now()}", f"应用版本  {version}",
         "本报告区分当前核验结果、历史记录及用户研究判断。",
-    ]), ("交接核对", [
-        revision or "草稿 · 未核对已保存的案例文件",
-        "案例文件指纹仅用于核对文件版本。来源核对状态和勾选的引文以本次导出为准，重开后需重新核对。",
-    ])]
+    ]), ("交接核对", handoff)]
     for kind, title in SOURCE_LABELS.items():
         current = context.sources.get(kind)
         lines = [f"当前来源核验  {context.source_status(kind)}"]
@@ -140,9 +150,6 @@ def report_sections(context, version, quotes=(), *, revision=None):
             "以下为用户可编辑的研究记录，未经系统独立核验。",
             *declared,
         ]))
-    from .project_index import traces, describe
-    from .project_reports import quote_refs
-    rows = traces(context)
     if rows:
         index = ["编号仅用于定位材料。指纹匹配不证明内容真实，题名和笔记可由用户修改。"]
         index.extend(describe(row) for row in rows)

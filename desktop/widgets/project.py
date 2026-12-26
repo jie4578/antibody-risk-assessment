@@ -3,8 +3,9 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThreadPool, Slot
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMessageBox,
     QPlainTextEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -14,6 +15,7 @@ from desktop.integrations.project_index import (
     KINDS, ai_payload, answer, biolab_entry, classify, describe, local_pdf, merge,
     paper_entries, traces,
 )
+from desktop.integrations.source_check import compare_original
 from desktop.settings import build_backend
 from desktop.workers import Worker
 
@@ -62,7 +64,7 @@ class ProjectPanel(QWidget):
         self.case = flow.case
         self.config = lambda: None
         self.context = self.case.context
-        self.loader = self.request = None
+        self.loader = self.request = self.comparing = None
         self.rows = {}
         self.selected_refs = []
         layout = QVBoxLayout(self)
@@ -77,7 +79,7 @@ class ProjectPanel(QWidget):
         actions.addStretch()
         for kind, name in (("docx", "Word"), ("xlsx", "Excel"), ("html", "组会演示")):
             button(actions, name, lambda checked=False, k=kind: self.case.files.export(k))
-        self.notice = QLabel("导入 PDF 只登记题名和文件指纹。清单按只读规则检查。保存案例后保留资料索引，不复制原件。")
+        self.notice = QLabel("导入用于新增登记。核对已有资料时，选中一行再点“核对原件”。保存案例不复制原件。")
         self.notice.setTextFormat(Qt.PlainText)
         self.notice.setAccessibleName("项目资料导入状态")
         self.notice.setWordWrap(True)
@@ -90,8 +92,10 @@ class ProjectPanel(QWidget):
         for k, text in KINDS.items():
             self.category.addItem(text, k)
         self.count = QLabel()
+        self.only_pending = QCheckBox("仅待复核")
         filters.addWidget(self.search, 1)
         filters.addWidget(self.category)
+        filters.addWidget(self.only_pending)
         filters.addWidget(self.count)
         layout.addLayout(filters)
         split = QSplitter(Qt.Horizontal)
@@ -102,19 +106,34 @@ class ProjectPanel(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.table.setColumnWidth(0, 97)
-        self.table.setColumnWidth(2, 172)
+        self.table.setColumnWidth(2, 178)
         self.table.verticalHeader().hide()
         self.table.setAlternatingRowColors(True)
         self.table.setAccessibleName("项目资料库")
+        side = QWidget()
+        column = QVBoxLayout(side)
+        column.setContentsMargins(0, 0, 0, 0)
+        self.version_label = QLabel()
+        self.version_label.setTextFormat(Qt.PlainText)
+        self.version_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        column.addWidget(self.version_label)
+        review = QHBoxLayout()
+        self.check_original = button(review, "核对原件…", self.check_selected)
+        self.check_original.setObjectName("primary")
+        self.record_check = button(review, "记入笔记…", self.record_selected)
+        self.record_check.setToolTip("手动记录本条最近一次核对的结果、复核人和处理说明。保存案例后保留。")
+        column.addLayout(review)
         self.details = reader()
         self.details.setPlaceholderText("选择一条资料，查看编号、SHA256、定位与人工笔记。")
         split.addWidget(self.table)
-        split.addWidget(self.details)
+        column.addWidget(self.details, 1)
+        split.addWidget(side)
         split.setSizes([640, 340])
         layout.addWidget(split, 1)
         self.table.itemSelectionChanged.connect(self.detail)
         self.table.cellDoubleClicked.connect(self.edit)
         self.category.currentIndexChanged.connect(self.refresh)
+        self.only_pending.toggled.connect(self.refresh)
         self.search.textChanged.connect(self.refresh)
         self.build_questions()
         self.case.files.state_changed.connect(self.changed)
@@ -169,14 +188,16 @@ class ProjectPanel(QWidget):
             if self.loader:
                 self.loader.cancel()
                 self.loader = None
+            self.comparing = None
             self.add.setEnabled(True)
+            self.only_pending.setChecked(False)
             self.search.clear()
             self.category.setCurrentIndex(0)
             self.question.clear()
             self.rows.clear()
             self.table.setRowCount(0)
             self.details.clear()
-            self.notice.setText("已切换案例。历史资料需要重新选择文件或清单核验。")
+            self.notice.setText("历史资料需要重新核对。选一行，点“核对原件”选择本机副本。需要交接时请记入笔记并保存案例。")
         self.invalidate_answer()
         if self.isVisible():
             self.refresh()
@@ -194,7 +215,12 @@ class ProjectPanel(QWidget):
         query = self.search.text().strip().casefold()
         kind = self.category.currentData()
         items = traces(self.context)
+        self.only_pending.setText(f"仅待复核 ({sum(r.pending for r in items)})")
+        digest = self.context.file_sha256
+        self.version_label.setText(("上次案例版本  " + digest[:12]) if digest else "尚未保存案例")
+        self.version_label.setToolTip("案例文件 SHA256  " + digest if digest else "请先保存案例以核对版本")
         self.rows = {r.item.ref: r for r in items if (not kind or r.item.kind == kind)
+                     and (not self.only_pending.isChecked() or r.pending)
                      and (not query or query in r.search_text())}
         self.table.setRowCount(0)
         self.table.setRowCount(len(self.rows))
@@ -205,6 +231,9 @@ class ProjectPanel(QWidget):
             for j, value in enumerate((KINDS[row.item.kind], row.item.title, row.status)):
                 cell = QTableWidgetItem(value)
                 cell.setData(Qt.UserRole, ref)
+                if j == 2 and row.checks:
+                    cell.setToolTip("\n".join(c.detail() for c in row.checks))
+                    cell.setForeground(QColor("#975112" if row.pending else "#006758"))
                 self.table.setItem(i, j, cell)
         if self.rows:
             self.table.selectRow(active)
@@ -213,9 +242,20 @@ class ProjectPanel(QWidget):
 
     def detail(self):
         row = self.current()
+        can_check = bool(row and row.stored and self.loader is None)
+        self.check_original.setEnabled(can_check)
+        self.record_check.setEnabled(bool(can_check and row.checks))
+        self.check_original.setToolTip("选择一份文件，仅核对当前条目，不改登记。清单将只读检查所在结果目录。"
+                                      if row and row.stored else "请选择已收录条目。当前案例来源请回对应页面重新接入。")
         text = describe(row) if row else ""
         if row:
-            text += "\n\n" + ("已收录 · 可编辑题名与笔记" if row.stored else "案例来源 · 由对应页面管理")
+            if row.stored:
+                text += "\n\n已收录 · 可编辑题名与笔记"
+                if row.item.kind == "paper":
+                    text += "\n可分别选择批次清单和 PDF 核对本条资料。"
+            else:
+                page = {"batch": "论文与证据", "bio": "实验结果", "sequence": "案例概览"}
+                text += f"\n\n案例来源 · 请到“{page[row.item.kind]}”页重新接入。"
             matches = [r.item.ref for r in traces(self.context)
                        if r.item.digest == row.item.digest and r.item.ref != row.item.ref]
             if matches:
@@ -232,9 +272,27 @@ class ProjectPanel(QWidget):
         if len(paths) > 50 or self.loader:
             self.notice.setText("每批限 50 个文件，请等当前任务完成。")
             return
-        self.add.setEnabled(False)
         self.notice.setText("正在只读检查所选资料…")
-        self.loader = Worker(read_selected, tuple(paths))
+        self.start_worker(Worker(read_selected, tuple(paths)))
+
+    def check_selected(self):
+        item = self.editable()
+        if self.loader or not item:
+            return
+        filters = {"pdf": "PDF (*.pdf)", "bio": "BioLab 清单 (run_manifest.json report_manifest.json)",
+                   "paper": "文献原件或批次清单 (*.pdf batch_manifest.json)"}
+        text = "核对 " + item.ref + "（只读，选择清单时会检查同目录产物）"
+        path, _ = QFileDialog.getOpenFileName(self, text, "", filters[item.kind])
+        if not path or self.context.library.get(item.ref) is not item or self.loader:
+            return
+        self.comparing = item
+        self.notice.setText("正在核对 " + item.ref + "，不会新增或替换登记。")
+        self.start_worker(Worker(compare_original, item, path))
+
+    def start_worker(self, worker):
+        self.loader = worker
+        self.add.setEnabled(False)
+        self.detail()
         self.loader.signals.finished.connect(self.received)
         self.loader.signals.error.connect(self.read_failed)
         QThreadPool.globalInstance().start(self.loader)
@@ -245,13 +303,28 @@ class ProjectPanel(QWidget):
             return
         self.loader = None
         self.add.setEnabled(True)
-        self.accept_entries(*result)
+        item, self.comparing = self.comparing, None
+        if item is None:
+            self.accept_entries(*result)
+        elif self.context.library.get(item.ref) is not item:
+            self.notice.setText("核对期间条目已变化，已忽略这次结果。请重新选择。")
+        else:
+            checks = self.context.source_checks.setdefault(item.ref, {})
+            checks.pop(result.scope, None)
+            checks[result.scope] = result
+            if self.current() and self.current().item is item and self.only_pending.isChecked():
+                if not next(r for r in traces(self.context) if r.item.ref == item.ref).pending:
+                    self.only_pending.setChecked(False)
+            self.case.files.refresh()
+            self.notice.setText(f"{item.ref} · {result.status}。{result.reason} 核对结果随报告导出。需随案例保留请记入笔记。")
+        self.detail()
 
     @Slot(str)
     def read_failed(self, _):
         if self.loader is not None and self.sender() is self.loader.signals:
-            self.loader = None
+            self.loader = self.comparing = None
             self.add.setEnabled(True)
+            self.detail()
             self.notice.setText("读取失败，原资料仍然保留。")
 
     def collect(self):
@@ -278,9 +351,10 @@ class ProjectPanel(QWidget):
         if entries:
             self.search.clear()
             self.category.setCurrentIndex(0)
+            self.only_pending.setChecked(False)
             self.case.files.refresh()
             self.refresh()
-        text = f"新增 {count} 条，重复或复核 {len(entries)-count} 条。请保存案例以保留登记。"
+        text = f"新增 {count} 条，重复登记 {len(entries)-count} 条。请保存案例。核对版本请使用“核对原件”。"
         if errors:
             text += f"  {len(errors)} 条提示，首条为 " + errors[0][:160]
         self.notice.setText(text)
@@ -291,6 +365,70 @@ class ProjectPanel(QWidget):
             self.notice.setText("请选择已收录条目。案例来源由相应页面管理，可先点“收录当前成果”。")
             return None
         return row.item
+
+    def record_selected(self):
+        row = self.current()
+        if not row or not row.checks or self.loader:
+            return
+        item, check = row.item, row.checks[-1]
+        dialog = QDialog(self)
+        dialog.setWindowTitle("记入人工笔记 · " + item.ref)
+        dialog.resize(510, 330)
+        form = QFormLayout(dialog)
+        summary = QLabel(check.detail())
+        summary.setTextFormat(Qt.PlainText)
+        summary.setWordWrap(True)
+        summary.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        form.addRow(summary)
+        reviewer = QLineEdit()
+        reviewer.setMaxLength(60)
+        reviewer.setPlaceholderText("可填写代号")
+        form.addRow("复核人", reviewer)
+        comment = QPlainTextEdit()
+        comment.setPlaceholderText("请说明你核对了什么、仍存的疑点或交给下一位同事的事项。")
+        form.addRow("处理说明", comment)
+        hint = QLabel()
+        hint.setWordWrap(True)
+        form.addRow(hint)
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        save = buttons.button(QDialogButtonBox.Save)
+        save.setText("记入笔记")
+        buttons.button(QDialogButtonBox.Cancel).setText("取消")
+        form.addRow(buttons)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+
+        def note():
+            body = (f"【人工复核 · {reviewer.text().strip()}】\n{check.detail()}\n"
+                    f"处理说明  {comment.toPlainText().strip()}")
+            return item.note + ("\n\n" if item.note else "") + body
+
+        def validate():
+            length = len(note())
+            ready = reviewer.text().strip() and comment.toPlainText().strip() and length <= 2000
+            save.setEnabled(bool(ready))
+            hint.setText(f"合计 {length} / 2000 字。请填写复核人和处理说明。"
+                         "人工笔记可编辑，会随案例和 Word、Excel、Markdown 导出。"
+                         if length <= 2000 else "笔记将超过 2000 字，请缩短说明或先整理已有笔记。")
+
+        reviewer.textChanged.connect(validate)
+        comment.textChanged.connect(validate)
+        validate()
+        accepted = dialog.exec() and save.isEnabled()
+        dialog.deleteLater()
+        if accepted:
+            if (self.context.library.get(item.ref) is not item
+                    or self.context.source_checks.get(item.ref, {}).get(check.scope) is not check):
+                self.notice.setText("资料或核对结果已变化，请重新确认。")
+                return
+            try:
+                updated = replace(item, note=note()).checked()
+            except ValueError:
+                self.notice.setText("笔记含无效字符或过长，已有内容保持不变。")
+                return
+            self.context.library[item.ref] = updated
+            self.case.files.refresh()
+            self.notice.setText("已追加人工笔记。按 Ctrl+Shift+S 另存交接副本，重开后请重新核对原件。")
 
     def edit(self, *_):
         item = self.editable()
@@ -314,7 +452,9 @@ class ProjectPanel(QWidget):
         buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
         form.addRow(buttons)
-        if dialog.exec():
+        accepted = dialog.exec()
+        dialog.deleteLater()
+        if accepted:
             try:
                 updated = replace(item, note=note.toPlainText(),
                                   **{k: field.text().strip() for k, field in fields.items()}).checked()
@@ -331,6 +471,7 @@ class ProjectPanel(QWidget):
                                          QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
             del self.context.library[item.ref]
             self.context.checked_refs.discard(item.ref)
+            self.context.source_checks.pop(item.ref, None)
             self.case.files.refresh()
 
     def example(self, question):
@@ -367,6 +508,7 @@ class ProjectPanel(QWidget):
 
     def follow(self, item):
         ref = self.selected_refs[self.links.row(item)]
+        self.only_pending.setChecked(False)
         self.category.setCurrentIndex(0)
         self.search.setText(ref)
         self.flow.tabs.setCurrentWidget(self)

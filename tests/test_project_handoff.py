@@ -3,18 +3,23 @@ from dataclasses import replace
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
+from threading import Event
 
 import pytest
-from PySide6.QtCore import QLockFile
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtCore import QLockFile, QThreadPool, QTimer
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QFileDialog, QLineEdit, QMessageBox, QPlainTextEdit
 
 from desktop.integrations import case_record
 from desktop.integrations.adapters import inspect_literature_evidence
 from desktop.integrations.case_context import CaseContext
 from desktop.integrations.case_report import export_report, report_sections
-from desktop.integrations.project_index import Entry, merge, paper_entries, traces
+from desktop.integrations.project_index import Entry, ai_payload, answer, local_pdf, merge, paper_entries, traces
 from desktop.integrations.project_reports import quote_refs
+from desktop.integrations.source_check import compare_original
+from desktop.widgets.project import read_selected
 from test_desktop_research_workflow import isolated_settings
+from test_research_case_persistence import pump
 from test_v45_workspace import old_file, win
 
 
@@ -171,3 +176,203 @@ def test_quote_links_require_the_exact_manifest_document_and_digest(tmp_path):
     with pytest.raises(ValueError, match="引文"):
         export_report(tmp_path / "bad.md", "md", ctx, "5", [q])
     assert not (tmp_path / "bad.md").exists()
+
+
+def pdf_pair(tmp_path):
+    a, b = tmp_path / "演示.pdf", tmp_path / "移交" / "演示.pdf"
+    b.parent.mkdir()
+    a.write_bytes(b"%PDF-1.4\nX\n%%EOF")
+    b.write_bytes(b"%PDF-1.4\nY\n%%EOF")
+    return a, b
+
+
+def test_check_manifest_identity_locator_and_artifact_corruption(tmp_path):
+    entries, errors = read_selected([BIO, BATCH])
+    assert not errors
+    bio, first, _ = entries
+    assert compare_original(bio, BIO).matched and compare_original(first, BATCH).matched
+    assert not compare_original(replace(first, origin_id="other"), BATCH).matched
+    assert not compare_original(replace(first, locator="edited location"), BATCH).matched
+    assert not compare_original(replace(first, manifest="0"*64), BATCH).matched
+    assert not compare_original(replace(bio, digest="0"*64), BIO).matched
+    assert not compare_original(first, BIO).matched
+    clone = shutil.copytree(BIO.parent, tmp_path / "demo")
+    assert compare_original(bio, clone / BIO.name).matched
+    (clone / "report.xlsx").write_bytes(b"synthetic change")
+    conflict = compare_original(bio, clone / BIO.name)
+    assert conflict.outcome == "different" and not conflict.matched
+    assert str(clone) not in conflict.detail()
+    ctx = CaseContext()
+    merge(ctx, entries)
+    before = dict(ctx.library)
+    with pytest.raises(ValueError, match="本批未写入"):
+        merge(ctx, [Entry("pdf", "unrelated", "f"*64), replace(bio, locator="changed")])
+    assert ctx.library == before
+
+
+def test_batch_and_pdf_have_independent_checks_and_no_false_clear(tmp_path):
+    original, other = pdf_pair(tmp_path)
+    entry = local_pdf(original)
+    paper = Entry("paper", "Synthetic", entry.digest, "doc-1", "a"*64)
+    ctx = CaseContext(library={paper.ref: paper})
+    result = compare_original(paper, original)
+    ctx.source_checks[paper.ref] = {"PDF": result}
+    row, = traces(ctx)
+    assert row.pending and result.matched and "清单待复核" in row.status
+    ctx.source_checks[paper.ref]["批次清单"] = replace(result, scope="批次清单")
+    assert not traces(ctx)[0].pending
+    wrong = compare_original(paper, other)
+    ctx.source_checks[paper.ref]["PDF"] = wrong
+    assert traces(ctx)[0].pending and "不一致" in traces(ctx)[0].status
+    assert compare_original(paper, tmp_path / "missing.pdf").outcome == "unavailable"
+    other.write_bytes(b"wrong header")
+    assert compare_original(entry, other).outcome == "unavailable"
+    assert wrong.observed not in ai_payload("复核", traces(ctx))
+    assert wrong.when not in ai_payload("复核", traces(ctx))
+
+
+def prepared(win, tmp_path):
+    original, other = pdf_pair(tmp_path)
+    pdf = replace(local_pdf(original), title="Edited", note="Existing note", tags="tag")
+    ctx = CaseContext(case_id="SYNTHETIC", material="合成演示")
+    merge(ctx, [pdf, *paper_entries(inspect_literature_evidence(BATCH))])
+    path = tmp_path / "交接前.biocase.json"
+    case_record.save_case(path, ctx, "5.0.0rc1")
+    panel = win.research_workflow.project
+    assert panel.case.files.open_path(path)
+    win.workspace.show_tab(panel)
+    QApplication.processEvents()
+    assert panel.current().item == pdf
+    return panel, path, original, other
+
+
+def compare_click(panel, monkeypatch, path):
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args: (str(path), ""))
+    assert panel.check_original.isEnabled()
+    panel.check_original.click()
+    pump(QApplication.instance(), lambda: panel.loader is None)
+
+
+def record_click(panel, *, cancel=False):
+    completed = []
+
+    def type_record():
+        editor = QApplication.activeModalWidget()
+        try:
+            buttons = editor.findChild(QDialogButtonBox)
+            save = buttons.button(QDialogButtonBox.Save)
+            assert not save.isEnabled()
+            editor.findChild(QLineEdit).setText("QA-07")
+            comment = editor.findChild(QPlainTextEdit)
+            comment.setPlainText("x"*2000)
+            assert not save.isEnabled()
+            comment.setPlainText("请找回初版。")
+            assert save.isEnabled()
+            buttons.button(QDialogButtonBox.Cancel if cancel else QDialogButtonBox.Save).click()
+            completed.append(True)
+        finally:
+            if editor.isVisible():
+                editor.reject()
+
+    QTimer.singleShot(0, type_record)
+    panel.record_check.click()
+    assert completed
+
+
+def test_manual_note_cancel_reopen_filter_and_recheck(win, tmp_path, monkeypatch):
+    panel, path, original, other = prepared(win, tmp_path)
+    files = panel.case.files
+    registered = panel.current().item
+    before = path.read_bytes()
+    assert not panel.record_check.isEnabled()
+    compare_click(panel, monkeypatch, "")
+    assert not panel.current().checks
+    compare_click(panel, monkeypatch, other)
+    assert panel.current().item == registered and "不一致" in panel.current().status
+    assert not files.dirty() and len(panel.context.library) == 3
+    assert "不一致" in panel.details.toPlainText() and str(tmp_path) not in panel.details.toPlainText()
+    for query in ("哪些资料待复核？", "待复核"):
+        assert len(answer(query, traces(panel.context), panel.context)[1]) == 3
+    assert panel.record_check.isEnabled()
+    record_click(panel, cancel=True)
+    assert not files.dirty()
+    record_click(panel)
+    note = panel.current().item.note
+    assert files.dirty() and note.startswith("Existing note")
+    assert "QA-07" in note and "请找回初版" in note and "不一致" in note
+    assert sha256(other.read_bytes()).hexdigest() in note
+    assert "QA-07" not in ai_payload("复核", traces(panel.context))
+    assert str(tmp_path) not in note and other.name not in note
+    fork = tmp_path / "已记录.biocase.json"
+    assert files._save_to(fork) and files.open_path(fork)
+    assert path.read_bytes() == before
+    assert json.loads(fork.read_bytes())["schema_version"] == "1.1"
+    assert panel.current().item.note == note and not panel.record_check.isEnabled()
+    assert panel.current().pending and not panel.context.source_checks
+    panel.only_pending.setChecked(True)
+    moved = tmp_path / "renamed.pdf"
+    moved.write_bytes(original.read_bytes())
+    compare_click(panel, monkeypatch, moved)
+    assert panel.current().item.ref == registered.ref and not panel.current().pending
+    assert panel.current().item.note == note and not files.dirty()
+    panel.only_pending.setChecked(True)
+    assert panel.table.rowCount() == 2
+    assert all(row.pending for row in panel.rows.values())
+    panel.only_pending.setChecked(False)
+    panel.table.selectRow(0)
+    compare_click(panel, monkeypatch, tmp_path / "moved-again.pdf")
+    assert panel.current().pending and "读取失败" in panel.current().status
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.Yes)
+    panel.remove()
+    assert not panel.context.source_checks and registered.ref not in panel.context.library
+
+
+@pytest.mark.parametrize("fmt", ["md", "docx", "xlsx", "html"])
+def test_reports_surface_exceptions_and_reopen_demotes_checks(win, tmp_path, monkeypatch, fmt):
+    if fmt == "docx":
+        pytest.importorskip("docx")
+    panel, path, _, other = prepared(win, tmp_path)
+    compare_click(panel, monkeypatch, other)
+    ref = panel.current().item.ref
+    dest = tmp_path / ("report." + fmt)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args: (str(dest), ""))
+    assert panel.case.files.export(fmt)
+    text = report_text(dest)
+    assert "异常 1 条" in text and ref in text and "PDF 不一致" in text
+    assert sha256(other.read_bytes()).hexdigest() in text
+    assert str(tmp_path) not in text and other.name not in text
+    assert panel.case.files.open_path(path)
+    sections = dict(report_sections(panel.context, "5"))
+    assert "异常 0 条" in " ".join(sections["交接核对"])
+    assert sha256(other.read_bytes()).hexdigest() not in str(sections)
+
+
+@pytest.mark.parametrize("action", ["switch", "remove", "edit"])
+def test_check_result_cannot_land_after_switch_or_replacement(win, tmp_path, monkeypatch, action):
+    panel, _, original, _ = prepared(win, tmp_path)
+    gate = Event()
+    ref = panel.current().item.ref
+
+    def paused(item, path):
+        gate.wait(3)
+        return compare_original(item, path)
+
+    monkeypatch.setattr("desktop.widgets.project.compare_original", paused)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args: (str(original), ""))
+    panel.check_original.click()
+    try:
+        assert panel.loader and not panel.add.isEnabled()
+        if action == "switch":
+            panel.case.files.new_case()
+        elif action == "remove":
+            monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.Yes)
+            panel.remove()
+        else:
+            panel.context.library[ref] = replace(panel.current().item, title="New title")
+            panel.case.files.refresh()
+    finally:
+        gate.set()
+    assert QThreadPool.globalInstance().waitForDone(4500)
+    pump(QApplication.instance(), lambda: panel.loader is None)
+    assert panel.add.isEnabled() and not panel.context.source_checks
+    assert not panel.record_check.isEnabled()
