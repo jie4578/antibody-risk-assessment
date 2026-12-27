@@ -11,7 +11,7 @@ echo ============================================================
 echo.
 
 if exist ".venv\Scripts\python.exe" (
-    ".venv\Scripts\python.exe" -E -s -c "import PySide6, antibody_bio, protein_engineering" >nul 2>nul
+    ".venv\Scripts\python.exe" -E -s -c "import desktop.main, scipy, pandas, openpyxl, docx" >nul 2>nul
     if not errorlevel 1 (
         echo [OK] 检测到本地环境已就绪，正在启动桌面工作台...
         goto :launch
