@@ -17,9 +17,10 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ("desktop", "ml_inference", "agent", "literature", "rag", "protein_engineering")
+PACKAGES = ("desktop", "antibody_bio", "ml_inference", "agent", "literature", "rag", "protein_engineering")
 TOP_LEVEL = ("core.py", "scoring.py", "models.py", "batch_analysis.py", "input_parser.py", "config.py", "LICENSE", "pyproject.toml", "example_antibodies.csv")
-DOCUMENTS = ("docs/INSTALL_WINDOWS.md", "docs/ML_DEPLOYMENT_CHECKLIST.md", "docs/WINDOWS_THIRD_PARTY_AUDIT.md", "docs/WINDOWS_DELIVERY_ACCEPTANCE.md")
+DOCUMENTS = ("docs/INSTALL_WINDOWS.md", "docs/V5.0.md", "docs/V4.5.md", "docs/ML_DEPLOYMENT_CHECKLIST.md",
+             "docs/WINDOWS_THIRD_PARTY_AUDIT.md", "docs/WINDOWS_DELIVERY_ACCEPTANCE.md")
 PROTEIN_TABLES = ("enzyme_targets", "protein_variants", "samples", "experiment_batches", "assay_results", "kinetic_timecourse", "ai_predictions", "structure_assets", "source_manifest")
 PROTEIN_RESOURCES = ("FOUNDATION_STATUS.md", "PROTEIN_ENGINEERING_ROADMAP.md", "PHASE0_DATA_INTAKE.md", "DATA_DICTIONARY.md", "ANALYSIS_REQUIREMENTS.md", "PHASE_C1_INITIAL_RATE_IMPLEMENTATION.md", "PHASE0_PACKAGE_PROVENANCE.json",
                      *("templates/" + name + "_template.csv" for name in PROTEIN_TABLES))
@@ -180,8 +181,11 @@ def preflight():
         docx = {"status": "FAIL"}
         issues.append("DOCX_SUPPORT_UNAVAILABLE")
     required_sources = (
+        "antibody_bio/__init__.py", "desktop/bio_v3_adapter.py",
         "desktop/version.py", "desktop/integrations/case_context.py",
         "desktop/integrations/case_record.py", "desktop/integrations/case_report.py",
+        "desktop/integrations/project_index.py", "desktop/integrations/project_reports.py",
+        "desktop/integrations/source_check.py", "desktop/widgets/project.py",
         "desktop/widgets/case_files.py", "desktop/widgets/research_workflow.py",
         "desktop/widgets/literature_evidence.py", "desktop/widgets/biolab_summary.py",
         "packaging/windows/launcher.py", "packaging/windows/workbench.spec",
@@ -228,17 +232,18 @@ def main():
     if not output.is_relative_to(ROOT / "dist"):
         parser.error("Output must be under repository dist/")
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    if version != "4.1.0rc2":
-        parser.error("This reviewed installer definition is for rc2 only; review stable naming and gates separately")
+    if version != "5.0.0rc2":
+        parser.error("This reviewed installer definition is for 5.0.0rc2 only; review stable naming and gates separately")
     output.mkdir(parents=True, exist_ok=True)
     snapshot_dir = output / "source"
     source_hashes = snapshot(snapshot_dir)
     resources = output / "resources"; resources.mkdir()
     (resources / "VERSION.txt").write_text(version, encoding="ascii")
+    numeric = tuple(map(int, version.replace("rc", ".").split(".")))
     (resources / "version_info.txt").write_text(
-        "VSVersionInfo(ffi=FixedFileInfo(filevers=(4,1,0,2),prodvers=(4,1,0,2),mask=0x3f,flags=0x2,OS=0x40004,fileType=0x1,subtype=0x0,date=(0,0)),"
+        f"VSVersionInfo(ffi=FixedFileInfo(filevers={numeric},prodvers={numeric},mask=0x3f,flags=0x2,OS=0x40004,fileType=0x1,subtype=0x0,date=(0,0)),"
         "kids=[StringFileInfo([StringTable('040904B0',[StringStruct('FileDescription','BioResearch Workbench - Release Candidate'),"
-        "StringStruct('FileVersion','4.1.0rc2'),StringStruct('ProductVersion','4.1.0rc2'),StringStruct('ProductName','BioResearch Workbench')])]),"
+        f"StringStruct('FileVersion','{version}'),StringStruct('ProductVersion','{version}'),StringStruct('ProductName','BioResearch Workbench')])]),"
         "VarFileInfo([VarStruct('Translation',[1033,1200])])])", encoding="utf-8")
     inventory = notices(resources / "THIRD_PARTY_NOTICES")
     import os

@@ -208,7 +208,7 @@ def test_reader_shares_first_viewport_with_documents(qt_application, tmp_path, s
     win.resize(*size)
     win.show()
     win.nav.setCurrentRow(7)
-    win.research_workflow.tabs.setCurrentIndex(1)
+    win.workspace.show_tab(win.research_workflow.literature)
     reader = win.research_workflow.literature
     path, _ = literature_fixture(tmp_path)
     reader.import_manifest(path)

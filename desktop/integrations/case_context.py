@@ -39,6 +39,14 @@ class CaseContext:
     unavailable_sources: set[str] = field(default_factory=set)
     scientific_limitations: tuple[str, ...] | None = None
 
+    library: dict = field(default_factory=dict)
+    # Session-only evidence of a read. This is never restored from a case file.
+    checked_refs: set[str] = field(default_factory=set, repr=False)
+    # Exact bytes read or successfully written. Never trust a revision inside the JSON.
+    file_sha256: str = field(default="", repr=False, compare=False)
+    # Current comparisons by evidence reference and scope (PDF or manifest).
+    source_checks: dict = field(default_factory=dict, repr=False, compare=False)
+
     def set_source(self, name: str, source: CaseSource | None) -> bool:
         if name not in SOURCE_LABELS:
             raise ValueError("未知来源")
@@ -53,16 +61,22 @@ class CaseContext:
         return True
 
     def source_status(self, name):
+        return self.source_review(name)[0]
+
+    def source_review(self, name):
+        """Display text and pending flag refer to the same snapshot comparison."""
         if name in self.unavailable_sources:
-            return "来源缺失或不可用"
+            return "来源缺失或不可用", True
         current = self.sources.get(name)
         previous = self.historical_sources.get(name)
         if current is None:
-            return "未重新核验" if previous else "未接入"
+            return ("未重新核验", True) if previous else ("未接入", False)
         if previous is None:
-            return "当前已接入（没有历史记录）"
+            return "当前已接入（没有历史记录）", False
         identity = lambda s: (s.identifier, s.sha256, s.summary, s.snapshot_json)
-        return "当前来源与保存记录匹配" if identity(current) == identity(previous) else "来源发生变化"
+        if identity(current) == identity(previous):
+            return "当前来源与保存记录匹配", False
+        return "来源发生变化", True
 
     def associate(self, kind: str, basis: str):
         if kind not in RELATIONSHIPS[1:]:

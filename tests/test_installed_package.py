@@ -15,12 +15,14 @@ def test_installed_wheel_has_no_validation_runtime_dependency(tmp_path):
     source.mkdir()
     for path in [ROOT / "pyproject.toml", ROOT / "README.md", ROOT / "LICENSE", *ROOT.glob("*.py")]:
         shutil.copy2(path, source / path.name)
-    for package in ("desktop", "agent", "literature", "ml", "ml_inference", "rag", "protein_engineering"):
+    for package in ("antibody_bio", "desktop", "agent", "literature", "ml", "ml_inference", "rag", "protein_engineering"):
         shutil.copytree(ROOT / package, source / package, ignore=shutil.ignore_patterns("__pycache__", "artifacts"))
     result = subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "--no-index", "--wheel-dir", str(tmp_path / "wheel"), str(source)], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     wheel = next((tmp_path / "wheel").glob("*.whl"))
     with zipfile.ZipFile(wheel) as archive:
+        assert "antibody_bio/__init__.py" in archive.namelist()
+        assert "desktop/bio_v3_adapter.py" in archive.namelist()
         assert "config.py" in archive.namelist()
         assert "desktop/zh_cn.py" in archive.namelist()
         assert "desktop/integrations/adapters.py" in archive.namelist()

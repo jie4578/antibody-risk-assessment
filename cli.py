@@ -169,11 +169,11 @@ def cmd_literature_search(args) -> int:
 
 
 def main(argv=None) -> int:
-    # Windows 控制台编码兜底：真实 LLM 可能输出 GBK 无法编码的字符（下标/emoji），
-    # 用 replace 替代而不是抛 UnicodeEncodeError 崩溃。
+    # Windows 控制台编码兜底：强制 UTF-8 输出，避免中文乱码
+    # （GBK 控制台误读 UTF-8 字节会显示成繁体乱码）；无法编码的字符用 replace 替代。
     try:
-        sys.stdout.reconfigure(errors="replace")
-        sys.stderr.reconfigure(errors="replace")
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
     args = _build_parser().parse_args(argv)

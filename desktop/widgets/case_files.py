@@ -1,16 +1,26 @@
 """Explicit case file actions within the existing workflow page."""
+import os
 from pathlib import Path
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QPlainTextEdit, QPushButton)
 from desktop.integrations.case_context import CaseContext, MATERIALS, SOURCE_LABELS
-from desktop.integrations.case_record import LIMITATIONS, canonical, document, load_case, save_case
+from desktop.integrations.case_record import (
+    LIMITATIONS, backup_case, canonical, check_revision, document, load_case, save_case,
+)
 from desktop.integrations.case_report import export_report
 from desktop.version import project_version
 
 
-class CaseFileActions:
+class CaseFileActions(QObject):
+    state_changed = Signal(bool)
+    notification = Signal(str)
+    show_required_field = Signal(object)
+
     def __init__(self, view):
+        super().__init__(view)
+        self.recent = []
+        self.keep_previous = False
         self.view = view
         self.path = None
         self.reset_intake = lambda: None
@@ -82,10 +92,15 @@ class CaseFileActions:
     def refresh(self, *_):
         if self._loading:
             return
-        self.file_status.setText(("有未保存修改" if self.dirty() else "已保存或尚无修改") +
+        dirty = self.dirty()
+        self.state_changed.emit(dirty)
+        self.file_status.setText(("有未保存修改" if dirty else "已保存或尚无修改") +
                                 (" · " + self.path.name if self.path else " · 未选择案例文件"))
         context = self.view.context
-        lines = ["历史记录与当前核验"]
+        lines = []
+        if self.path and context.file_sha256:
+            lines.append("上次保存或打开的案例文件 SHA256  " + context.file_sha256)
+        lines.append("历史记录与当前核验")
         for kind, label in SOURCE_LABELS.items():
             old = context.historical_sources.get(kind)
             lines.append(label + " · " + context.source_status(kind))
@@ -130,34 +145,75 @@ class CaseFileActions:
                                       QMessageBox.StandardButton.No)
         return answer == QMessageBox.StandardButton.Yes
 
+    def _ready_to_save(self):
+        for missing, field, label in (
+            (not self.view.context.case_id.strip(), self.view.case_id, "填写案例编号"),
+            (self.view.context.material not in MATERIALS, self.view.material, "选择材料类型"),
+        ):
+            if missing:
+                self.show_required_field.emit(field)
+                self._message(f"请先{label}，再保存案例。其他页面的输入不会随案例保存。")
+                return False
+        return True
+
     def save(self, *_):
-        return self._save_to(self.path) if self.path else self.save_as()
+        if not self.path:
+            return self.save_as()
+        return self._ready_to_save() and self._save_to(self.path)
 
     def save_as(self, *_):
+        if not self._ready_to_save():
+            return False
         selected, _ = QFileDialog.getSaveFileName(self.view, "保存本地案例（摘要与用户研究记录）",
                                                  "", "BioResearch Case (*.biocase.json)")
         return self._save_to(Path(selected)) if selected else False
 
+    def _remember(self, path):
+        path = Path(path).absolute()
+        self.recent[:] = [path] + [p for p in self.recent if p != path][:5]
+
+    def _message(self, text):
+        self.view.status.setText(text)
+        self.notification.emit(text)
+
     def _save_to(self, destination):
+        case = self.view.context
+        same_file = self.path is not None and Path(os.path.abspath(self.path)) == Path(os.path.abspath(destination))
         exists = Path(destination).exists()
+        expected = None
+        if same_file or exists:
+            try:
+                expected = check_revision(destination, case.file_sha256 if same_file else None)
+            except ValueError as exc:
+                self._message(str(exc))
+                return False
         overwrite = self._overwrite(destination) if exists else False
         if exists and not overwrite:
             return False
-        case = self.view.context
         selected = (self.view.relationship.currentText(), self.view.basis.text())
         actual = (case.association.kind, case.association.basis) if case.association else ("未关联", "")
         if selected != actual:
-            self.view.status.setText("请先确认当前关联草稿，或解除关联后再保存。")
+            self._message("请先确认当前关联草稿，或解除关联后再保存。")
             return False
+        previous = None
+        if overwrite and self.keep_previous:
+            try:
+                previous = backup_case(destination)
+            except (OSError, ValueError):
+                self._message("无法备份既有案例，未覆盖原文件。请使用“另存为”。")
+                return False
         try:
-            saved = save_case(destination, case, project_version(), overwrite=overwrite)
+            saved = save_case(destination, case, project_version(), overwrite=overwrite,
+                              expected_sha256=expected)
         except (OSError, ValueError) as exc:
-            self.view.status.setText("案例保存失败，先前文件保留。 " + str(exc))
+            self._message("案例保存失败，先前文件保留。 " + str(exc))
             return False
         self.path = Path(destination)
+        self._remember(self.path)
         case.created_at, case.updated_at = saved["created_at"], saved["updated_at"]
         self._clean_signature = self.signature()
-        self.view.status.setText("本地案例已保存；内容摘要不提供生产者认证。")
+        self._message("案例已保存，旧版已在同一文件夹备份。" if previous else
+                      "本地案例已保存；内容摘要不提供生产者认证。")
         self.refresh()
         return True
 
@@ -201,26 +257,55 @@ class CaseFileActions:
     def new_case(self, *_):
         if self.confirm_discard():
             self._activate(CaseContext(), None)
+            return True
+        return False
 
     def open_case(self, *_):
         selected, _ = QFileDialog.getOpenFileName(self.view, "打开案例（只恢复历史记录）", "",
                                                  "BioResearch Case (*.biocase.json)")
         if not selected:
             return False
+        return self.open_path(selected)
+
+    def open_path(self, selected):
         try:
             context = load_case(selected)
         except (OSError, ValueError) as exc:
-            self.view.status.setText("拒绝打开案例，当前案例保留。 " + str(exc))
+            self._message("拒绝打开案例，当前案例保留。 " + str(exc))
             return False
         if not self.confirm_discard():
             return False
+        # Saving while switching can update the very file selected for opening.
+        if self.path and self.path.absolute() == Path(selected).absolute():
+            try:
+                context = load_case(selected)
+            except (OSError, ValueError) as exc:
+                self._message("拒绝打开案例，当前案例保留。 " + str(exc))
+                return False
         self._activate(context, Path(selected))
+        self._remember(selected)
+        self.notification.emit("已打开案例。历史来源需重新核验。")
         return True
 
+    def report_revision(self):
+        if not self.path or self.dirty():
+            return "草稿 · 尚未保存当前修改，无法对应已保存的案例版本"
+        try:
+            digest = check_revision(self.path, self.view.context.file_sha256)
+        except ValueError:
+            return "版本冲突 · 磁盘案例已变化或不可用，本报告来自窗口中的副本"
+        return f"已保存版本  {digest[:12]}\n案例文件 SHA256  {digest}"
+
     def export(self, kind):
-        destination, _ = QFileDialog.getSaveFileName(self.view, "导出综合科研报告", "",
-                                                    "Markdown (*.md)" if kind == "md" else "Word (*.docx)")
+        filters = {"md": "Markdown (*.md)", "docx": "Word (*.docx)",
+                   "xlsx": "Excel (*.xlsx)", "html": "组会演示 (*.html)"}
+        destination, _ = QFileDialog.getSaveFileName(self.view, "导出综合科研报告", "", filters[kind])
         if not destination:
+            return False
+        if not Path(destination).suffix:
+            destination += "." + kind
+        if Path(destination).suffix.lower() != "." + kind:
+            self._message("请使用与报告格式匹配的文件后缀。")
             return False
         exists = Path(destination).exists()
         overwrite = self._overwrite(destination) if exists else False
@@ -229,9 +314,11 @@ class CaseFileActions:
         quotes = tuple(quote for i, quote in enumerate(self._quotes)
                        if self.quote_list.item(i).checkState() == Qt.CheckState.Checked)
         try:
-            export_report(destination, kind, self.view.context, project_version(), quotes, overwrite=overwrite)
+            revision = self.report_revision()
+            export_report(destination, kind, self.view.context, project_version(), quotes,
+                          overwrite=overwrite, revision=revision)
         except (OSError, ValueError, RuntimeError) as exc:
-            self.view.status.setText("报告导出失败；案例和当前计算快照仍保留。 " + str(exc))
+            self._message("报告导出失败；案例和当前计算快照仍保留。 " + str(exc))
             return False
-        self.view.status.setText("综合报告已导出至用户选择的本地文件。")
+        self._message("综合报告已导出至本地文件。" + revision.splitlines()[0])
         return True

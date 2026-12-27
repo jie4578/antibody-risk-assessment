@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "antibody-risk"
-version = "4.1.0rc2"
+version = "5.0.0rc2"
 description = "Local-first antibody research decision-support workbench for liability screening, experimental-property estimates, evidence organization, and controlled AI explanation."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -52,7 +52,7 @@ py-modules = ["core", "models", "scoring", "batch_analysis", "input_parser", "ap
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["ml*", "rag*", "agent*", "literature*", "desktop*", "protein_engineering*"]
+include = ["antibody_bio*", "ml*", "rag*", "agent*", "literature*", "desktop*", "protein_engineering*"]
 
 [tool.setuptools.package-data]
 protein_engineering = [

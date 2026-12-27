@@ -23,7 +23,8 @@ class CaseOverview(QWidget):
         self.case_id = QLineEdit()
         self.topic = QLineEdit()
         self.material = QComboBox()
-        self.material.addItems(["请选择", *MATERIALS])
+        self.case_id.setPlaceholderText("必填，请输入案例编号")
+        self.material.addItems(["必填，请选择材料类型", *MATERIALS])
         self.sources = QPlainTextEdit()
         self.sources.setReadOnly(True)
         self.sources.setMinimumHeight(88)
@@ -78,6 +79,16 @@ class CaseOverview(QWidget):
         self.status.setText("未关联。尚无同一分子或同一样品声明。")
         from desktop.widgets.case_files import CaseFileActions
         self.files = CaseFileActions(self)
+        export_row = QHBoxLayout()
+        export_row.addWidget(QLabel("一键导出报告："))
+        self.export_buttons = {}
+        for kind, label in (("docx", "Word 报告"), ("xlsx", "Excel 证据台账"), ("html", "组会演示 HTML"), ("md", "Markdown")):
+            btn = QPushButton(label)
+            btn.clicked.connect(lambda checked=False, k=kind: self.files.export(k))
+            export_row.addWidget(btn)
+            self.export_buttons[kind] = btn
+        export_row.addStretch()
+        layout.addLayout(export_row)
 
     def _context_changed(self, *_):
         case_id = self.case_id.text().strip()

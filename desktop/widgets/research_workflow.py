@@ -2,8 +2,8 @@
 import json
 import uuid
 
-from PySide6.QtCore import QThreadPool, Qt, Signal, Slot
-from PySide6.QtWidgets import (QFileDialog, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtCore import QThreadPool, Qt, Signal, Slot, QSize
+from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QTabWidget, QVBoxLayout, QWidget)
 
 from desktop.integrations import IntegrationError, ResultSummary, inspect_biolab, inspect_literature
@@ -122,26 +122,44 @@ class ResultImportPanel(QWidget):
         super().closeEvent(event)
 
 
+class WorkflowTabs(QTabWidget):
+    """Keep the large case form from stretching the archive and Q&A views."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._compact_tabs = ()
+
+    def _is_compact(self):
+        return self.currentWidget() in self._compact_tabs
+
+    def minimumSizeHint(self):
+        if self._is_compact():
+            return self.currentWidget().minimumSizeHint() + QSize(6, 44)
+        return super().minimumSizeHint()
+
+    def sizeHint(self):
+        if self._is_compact():
+            return self.minimumSizeHint().expandedTo(QSize(760, 450))
+        return super().sizeHint()
+
+    def heightForWidth(self, width):
+        if self._is_compact():
+            return self.minimumSizeHint().height()
+        return super().heightForWidth(width)
+
+
 class ResearchWorkflowPage(QWidget):
     def __init__(self, open_existing, parent=None, *, sequence_getter=None):
         super().__init__(parent)
-        layout = QVBoxLayout(self)
-        title = QLabel("BioResearch Workbench｜科研工作流")
-        title.setTextFormat(Qt.PlainText)
-        layout.addWidget(title)
-        local = QGroupBox("A. 抗体与蛋白质工程（现有功能）")
-        row = QHBoxLayout(local)
+        self._open_existing = open_existing
         self.entry_buttons = {}
-        for name, index in (("单条分析", 0), ("批量分析", 1), ("突变工作区", 2), ("文献检索", 3), ("蛋白质工程 / C.1 / C.2A", 6)):
-            button = QPushButton(name)
-            button.clicked.connect(lambda checked=False, target=index: open_existing(target))
-            row.addWidget(button)
-            self.entry_buttons[index] = button
-        layout.addWidget(local)
-        self.tabs = QTabWidget()
+        layout = QVBoxLayout(self)
+        self.tabs = WorkflowTabs()
+        self.tabs.currentChanged.connect(lambda *_: self.tabs.updateGeometry())
         from desktop.widgets.biolab_summary import BioLabSummaryPanel
         from desktop.widgets.case_overview import CaseOverview
         from desktop.widgets.literature_evidence import LiteratureEvidencePanel
+        from desktop.widgets.project import ProjectPanel
+
         self.biolab = BioLabSummaryPanel()
         self.literature = LiteratureEvidencePanel()
         self.case = CaseOverview(sequence_getter or (lambda: None))
@@ -151,9 +169,26 @@ class ResearchWorkflowPage(QWidget):
         self.literature.snapshot_changed.connect(lambda summary: self.case.accept_external("literature", summary))
         self.biolab.import_failed.connect(lambda error: self.case.files.source_unavailable("biolab"))
         self.literature.import_failed.connect(lambda error: self.case.files.source_unavailable("literature"))
-        self.tabs.addTab(self.biolab, "B. 实验数据分析｜只读结果")
-        self.tabs.addTab(self.literature, "C. 论文与科研证据｜只读结果")
-        self.tabs.addTab(self.case, "案例概览与关联")
+
+        # Tab 0 (Default): Case overview & report exports
+        self.tabs.addTab(self.case, "案例概览与报告")
+
+        # Tab 1 & 2: Project archive & Q&A
+        self.project = ProjectPanel(self)
+        self.tabs.addTab(self.project, "项目资料库")
+        self.tabs.addTab(self.project.questions, "项目问答")
+
+        # Tab 3: Specialized read-only external manifest adapters (tucked cleanly out of the landing view)
+        self.external_container = QWidget()
+        ext_layout = QVBoxLayout(self.external_container)
+        ext_layout.setContentsMargins(6, 6, 6, 6)
+        self.external_tabs = QTabWidget()
+        self.external_tabs.addTab(self.biolab, "BioLab 实验结果 · 只读")
+        self.external_tabs.addTab(self.literature, "文献批次证据 · 只读")
+        ext_layout.addWidget(self.external_tabs, 1)
+        self.tabs.addTab(self.external_container, "外部结果导入（只读）")
+
+        self.tabs._compact_tabs = (self.project, self.project.questions)
         layout.addWidget(self.tabs, 1)
 
     def _reset_intake(self):

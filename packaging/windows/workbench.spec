@@ -5,7 +5,7 @@ from PyInstaller.utils.hooks import collect_submodules, copy_metadata, collect_d
 root = Path(os.environ['WORKBENCH_SOURCE']).resolve()
 resources = Path(os.environ['WORKBENCH_RESOURCES']).resolve()
 hidden = []
-for package in ('desktop', 'agent', 'literature', 'rag', 'ml_inference', 'protein_engineering'):
+for package in ('desktop', 'antibody_bio', 'agent', 'literature', 'rag', 'ml_inference', 'protein_engineering'):
     hidden.extend(collect_submodules(package))
 hidden.extend(['keyring.backends.Windows', 'keyring.backends.chainer', 'openpyxl', 'openai'])
 hidden.extend(collect_submodules('docx'))
@@ -15,6 +15,8 @@ datas = [(str(root / 'LICENSE'), '.'), (str(root / 'example_antibodies.csv'), 'e
          (str(resources / 'THIRD_PARTY_NOTICES'), 'THIRD_PARTY_NOTICES'),
          (str(resources / 'VERSION.txt'), '.'),
          (str(root / 'docs/INSTALL_WINDOWS.md'), 'docs'),
+         (str(root / 'docs/V5.0.md'), 'docs'),
+         (str(root / 'docs/V4.5.md'), 'docs'),
          (str(root / 'docs/ML_DEPLOYMENT_CHECKLIST.md'), 'docs')]
 datas += [(str(root / 'docs/WINDOWS_THIRD_PARTY_AUDIT.md'), 'docs')]
 datas += [(str(root / 'docs/WINDOWS_DELIVERY_ACCEPTANCE.md'), 'docs')]

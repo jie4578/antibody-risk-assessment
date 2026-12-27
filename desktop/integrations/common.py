@@ -239,6 +239,7 @@ class Evidence:
     location_status: str = "UPSTREAM_CLAIM_ONLY"
     category: str | None = None
     has_raw_quote: bool = False
+    batch_manifest_sha256: str | None = None
 
 
 @dataclass(frozen=True)

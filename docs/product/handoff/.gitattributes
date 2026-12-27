@@ -1,0 +1,5 @@
+# These bytes are referenced by the synthetic handoff case and its report.
+*.biocase.json -text
+*.pdf binary
+*.md text eol=lf
+*.txt text eol=lf

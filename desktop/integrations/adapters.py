@@ -40,6 +40,10 @@ def _result_artifact(directory, location, role, expected=None, size=None):
                       "report_data", "paper_result"}
         formats = {"report": {".docx", ".xlsx"}, "chart": {".png"}, "individual_report": {".docx"}}
         allowed = {".json"} if role in json_roles else formats.get(role, set())
+        # Phase 4A sidecar. Hash the declared bytes only, never parse or execute them.
+        if (directory.manifest.name == "report_manifest.json" and role == "report.xlsx.inspect"
+                and location == "report.xlsx.inspect.ndjson"):
+            allowed = {".ndjson"}
         require(suffix in allowed, "UNSUPPORTED_ARTIFACT_FORMAT", "产物类型与已审核结果角色不匹配")
     # Raw snapshots remain metadata-only; no JSON branch is allowed for their role.
     return artifact(directory, location, role, expected, size, read_bytes=not raw)
@@ -346,7 +350,8 @@ def _literature(directory, for_reader=False):
                                              source_file=source, source_alias=doc["source_alias"], batch_id=task,
                                              location_status=location,
                                              category=category if isinstance(category, str) and 0 < len(category) <= 4096 else None,
-                                             has_raw_quote=bool(raw_quote)))
+                                               has_raw_quote=bool(raw_quote),
+                                               batch_manifest_sha256=directory.ledger[directory.manifest][1]))
                     require(len(evidence) <= 2000, "RESULT_LIMIT", "证据条数超过本轮展示范围")
         if doc.get("individual_report"):
             report = _result_artifact(directory, doc["individual_report"], "individual_report")

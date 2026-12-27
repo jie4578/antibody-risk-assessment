@@ -108,7 +108,7 @@ def test_same_prefix_titles_are_complete_safe_and_do_not_move_quote(window, tmp_
     window.resize(*size)
     window.show()
     window.nav.setCurrentRow(7)
-    window.research_workflow.tabs.setCurrentIndex(1)
+    window.workspace.show_tab(window.research_workflow.literature)
     from PySide6.QtWidgets import QApplication
     QApplication.processEvents()
     for row, title in enumerate(titles):
@@ -165,7 +165,7 @@ def test_docx_extra_and_base_dependency_contract():
     assert all("python-docx>=1.2.0,<2" in array(extra)
                for extra in ("desktop","all"))
     assert "python-docx" not in (ROOT/"requirements.txt").read_text(encoding="utf-8")
-    assert re.search(r'^version = "4.1.0rc2"$',text,re.M)
+    assert re.search(r'^version = "5\.0\.0rc2"$',text,re.M)
 
 
 def test_ci_scientific_scope_and_permissions_are_unchanged():

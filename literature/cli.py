@@ -12,6 +12,13 @@ SOURCE_LABEL = {"europepmc": "Europe PMC", "pubmed": "PubMed"}
 
 
 def main(argv=None) -> int:
+    # Windows 控制台编码兜底：强制 UTF-8 输出，避免中文乱码
+    # （GBK 控制台误读 UTF-8 字节会显示成繁体乱码）；无法编码的字符用 replace 替代。
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     p = argparse.ArgumentParser(prog="literature.cli", description="Biomedical Literature RAG")
     p.add_argument("--query", "-q", default=None, help="用户问题")
     p.add_argument("--max-results", type=int, default=5, help="最多返回文献数(1-10)")
