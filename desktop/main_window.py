@@ -59,7 +59,7 @@ class MainWindow(QMainWindow):
         from desktop.version import PRODUCT_NAME, PRODUCT_NAME_ZH
         self.setWindowTitle(PRODUCT_NAME + " — " + PRODUCT_NAME_ZH + "（抗体与蛋白质工程）")
         from desktop.version import project_version
-        self.setWindowTitle(self.windowTitle() + " — " + project_version() + " 候选版")
+        self.setWindowTitle(self.windowTitle() + " — v" + project_version())
         self.settings.ml_deployment.deployment_changed.connect(self.single.notify_deployment_changed)
         self.settings.ml_deployment.deployment_changed.connect(self.mutation.notify_deployment_changed)
         self.content_scroll = QScrollArea()
