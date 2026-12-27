@@ -36,7 +36,7 @@ class LeadScatterPlot(QWidget):
         self._y_label = ""
         self._selected_id: Optional[str] = None
         self.setMinimumHeight(290)
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(420)
 
     def set_data(self, points: List[Dict[str, object]], x_label: str, y_label: str) -> None:
         """Set scatter points: each dict must have 'id', 'x', 'y', 'flag'."""
@@ -67,7 +67,7 @@ class LeadScatterPlot(QWidget):
             painter.drawText(24, 40, "尚未绘制散点图：请先完成批量分析，并选择 X / Y 指标（可导入湿实验表征表合并）。")
             return
 
-        left, top, right, bottom = 74, 30, w - 28, h - 52
+        left, top, right, bottom = 74, 46, w - 28, h - 52
         pw, ph = max(40, right - left), max(40, bottom - top)
 
         xs = [float(p["x"]) for p in self._points]
@@ -94,12 +94,12 @@ class LeadScatterPlot(QWidget):
         # Axis ticks & titles
         painter.setPen(QColor("#2c3e50"))
         painter.drawText(left, 18, f"Lead 候选筛选图（N={len(self._points)}）· 🟢常规 🟡边缘 🔴红灯 · 点击散点查看克隆")
+        painter.drawText(10, 38, f"Y: {self._y_label[:28]}")
         painter.drawText(left, bottom + 18, f"{x0:.4g}")
         painter.drawText(right - 56, bottom + 18, f"{x1:.4g}")
-        painter.drawText(8, top + 10, f"{y1:.4g}")
+        painter.drawText(8, top + 12, f"{y1:.4g}")
         painter.drawText(8, bottom, f"{y0:.4g}")
         painter.drawText(left + pw // 3, h - 10, f"X: {self._x_label}")
-        painter.drawText(8, top - 12 if top > 20 else 14, f"Y: {self._y_label[:22]}")
 
         # Draw points
         for p in self._points:

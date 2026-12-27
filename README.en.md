@@ -6,7 +6,20 @@ Combines **antibody bioinformatics (`IMGT` anchor segmentation, MW/NanoDrop ε�
 
 [中文](README.md) · [Portfolio & Interview Guide](docs/product/PROJECT_PORTFOLIO.md) · [Architecture](docs/product/SYSTEM_ARCHITECTURE.md) · [Delivery Status](docs/product/DELIVERY_STATUS.md)
 
-![BioResearch Workbench Desktop](docs/product/images/sequence.jpg)
+![BioResearch Workbench 5-Step Walkthrough](docs/product/images/demo_showcase.gif)
+
+<details>
+<summary>View 4 full-resolution workflow screenshots (Jain-137 clinical flags, 2D Lead scatter, ESM2 de-risking & combo synthesis, Express kinetics)</summary>
+
+| Single Analysis v3: IMGT, MW/NanoDrop ε₂₈₀ & Jain-137 Clinical Lights | Batch Clonotyping & Wet-Lab 2D Lead Scatter (Jain-137 PSR) |
+| :---: | :---: |
+| ![Single Analysis v3](docs/product/images/v3_clinical_lights.jpg) | ![Batch 2D Lead Scatter](docs/product/images/batch_lead_scatter.jpg) |
+
+| ESM2-150M Zero-Shot De-Risking (Catches N55D→DG) & Combo Synthesis | Express Wet-Lab Enzyme Kinetics (Wilks 95% Profile CI & WT Comparison) |
+| :---: | :---: |
+| ![ESM2 De-Risking](docs/product/images/esm2_derisking.jpg) | ![Express Enzyme Kinetics](docs/product/images/express_kinetics.jpg) |
+
+</details>
 
 ---
 

@@ -4,6 +4,11 @@
 
 | 图像 | 实际来源和处理 |
 | --- | --- |
+| demo_showcase.gif | 5.0.0rc2 源码原生 Windows 窗口捕获（1240×790 缩放至 1040×712），含 5 步真实流程动图（曲妥珠单抗 v3、Jain 137 克隆聚类与 2D 散点、ESM2-150M 实跑去风险、快速酶动力学）；仅在底栏加步骤字幕，无内容重绘 |
+| v3_clinical_lights.jpg | 5.0.0rc2 源码运行，单条分析 → 扩展分析，公开临床抗体曲妥珠单抗（Trastuzumab）VH/VL，IMGT 7 区切分、MW/NanoDrop ε₂₈₀ 与 Jain 137 临床参考红绿灯 |
+| batch_lead_scatter.jpg | 5.0.0rc2 源码运行，批量分析载入公开数据集 Jain 2017（137 个临床抗体）并合并实测 PSR 指标绘制 2D Lead 筛选散点图，隐藏本机绝对路径 |
+| esm2_derisking.jpg | 5.0.0rc2 源码运行，突变页对曲妥珠单抗 CDR-H2 `NG@55-56` 本地实跑 `ESM2-150M` 19 种饱和去风险扫描（N55S LLR=+2.713，拦截 9 项新增陷阱）及 `N55S, D102E` 多点组合核对 |
+| express_kinetics.jpg | 5.0.0rc2 源码运行，蛋白质工程默认首屏「快速湿实验动力学」内置 WT vs 突变体演示（含 1 个 OVRFLW 自动剔除、Wilks 95% 剖面似然区间与 WT 倍数柱状图） |
 | sequence.jpg | 5.0.0rc2 源码运行，单条分析，120 aa 合成序列，45.40、7 条规则；无内容重绘 |
 | mutation.jpg | 04C 正常 EXE 指定 N31Q，规则分数 45.40→62.30；无实测改进含义 |
 | kinetics.jpg | 5.0.0rc2 源码运行，严格审计台账 C.2A 米氏拟合，七条合成 C.1，Km=20、Vmax=5；独立酶数据，非抗体/ELISA 样品 |

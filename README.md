@@ -6,7 +6,20 @@
 
 [English](README.en.md) · [作品集与面试深挖](docs/product/PROJECT_PORTFOLIO.md) · [中文手册](docs/product/USER_GUIDE_ZH_CN.md) · [V5.0 使用说明](docs/V5.0.md) · [系统架构](docs/product/SYSTEM_ARCHITECTURE.md)
 
-![BioResearch Workbench 桌面界面](docs/product/images/sequence.jpg)
+![BioResearch Workbench 5步全流程实测演示](docs/product/images/demo_showcase.gif)
+
+<details>
+<summary>点击展开 4 张高清核心界面实测截图（单条临床红绿灯 / Jain 137 2D Lead 散点图 / ESM2 去风险与合成下单 / 快速酶动力学）</summary>
+
+| 单条抗体 v3：IMGT 切分 · MW/NanoDrop ε₂₈₀ · Jain 137 临床红绿灯 | 批量克隆聚类 & 湿实验 2D Lead 散点图（Jain 137 实测 PSR） |
+| :---: | :---: |
+| ![单条分析 v3](docs/product/images/v3_clinical_lights.jpg) | ![批量 2D Lead 散点图](docs/product/images/batch_lead_scatter.jpg) |
+
+| ESM2-150M 零样本去风险扫描（拦截 N55D→DG）+ 多点合成下单 | 快速湿实验酶动力学（96 孔板 / OVRFLW 剔除 / 95% 剖面 CI / WT 对比） |
+| :---: | :---: |
+| ![ESM2 去风险扫描与组合下单](docs/product/images/esm2_derisking.jpg) | ![快速湿实验酶动力学](docs/product/images/express_kinetics.jpg) |
+
+</details>
 
 ---
 
@@ -43,7 +56,7 @@
   * **严格审计建档管线**：SQLite v3 溯源建档、C.1 显式窗口初始速率与 QC、C.2A 解析 Jacobian 米氏拟合（极端底物覆盖下即使 $R^2=1$ 亦拒绝伪参数，见 [C.2A 文档](docs/protein_engineering/PHASE_C2A_MM_IMPLEMENTATION.md)）以及 C.2B 剖面似然可辨识性 API（[`mm_uncertainty.py`](protein_engineering/mm_uncertainty.py)）。
 * **全链路桌面工程**：PySide6 8 页工作台 + 快捷键导航、Europe PMC/PubMed 真实检索与防幻觉引用校验、只读对接 BioLab 与本地文献批次、隐私安全的 `.biocase.json` 案例留存（不落盘原始完整序列），支持导出 **Word、Excel 证据台账、离线组会 HTML 幻灯片、Markdown**（均已打通 `antibody_bio v3` 切分与理化结果）。
 
-![蛋白质工程 C.2A 拟合与残差](docs/product/images/kinetics.jpg)
+![快速湿实验酶动力学拟合与 WT 催化效率对比](docs/product/images/express_kinetics.jpg)
 
 ---
 

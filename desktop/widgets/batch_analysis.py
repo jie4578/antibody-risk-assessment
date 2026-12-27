@@ -162,17 +162,23 @@ class BatchAnalysisPage(QWidget):
         lead_lay.addWidget(self.lead_status)
         lead_lay.addWidget(self.lead_plot, 1)
         lead_lay.addWidget(self.lead_selected_info)
-        self.batch_tabs.addTab(tab_lead, "湿实验拼表 & 2D Lead 筛选图")
+        self.batch_tabs.addTab(tab_lead, "湿实验拼表 · 2D Lead 筛选图")
 
+        self.analyze_button.setMinimumWidth(68)
         top = QHBoxLayout()
-        for w in (self.import_button, self.template_button, self.analyze_button, self.export_csv_button, self.export_xlsx_button, self.export_v3_button, self.open_single_button, self.mutation_chain, self.send_mutation_button, self.source):
+        for w in (self.import_button, self.template_button, self.analyze_button, self.export_csv_button, self.export_xlsx_button, self.export_v3_button):
             top.addWidget(w)
         top.addStretch()
+        transfer_row = QHBoxLayout()
+        for w in (self.open_single_button, self.mutation_chain, self.send_mutation_button, self.source):
+            transfer_row.addWidget(w)
+        transfer_row.addStretch()
         filters = QFormLayout()
         filters.addRow("规则风险等级", self.risk_filter)
         filters.addRow("搜索", self.search)
         layout = QVBoxLayout(self)
         layout.addLayout(top)
+        layout.addLayout(transfer_row)
         layout.addWidget(self.summary)
         layout.addLayout(filters)
         layout.addWidget(self.batch_tabs, 1)
