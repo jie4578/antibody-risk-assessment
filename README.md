@@ -95,7 +95,12 @@ flowchart LR
 
 ## 快速开始
 
-### 1. 基础桌面环境（规则 + `antibody_bio v3` + 酶动力学 + 报告导出）
+### 0. 零命令行一键上手（推荐给无编程背景的生物科研人员 · Windows）
+1. **安装 Python（仅首次）**：前往 [python.org/downloads](https://www.python.org/downloads/) 下载安装 Windows 版 Python（推荐 3.12），安装界面底部**务必勾选 `Add python.exe to PATH`**。
+2. **下载源码包**：点击本页面右上角绿色 **`<> Code` → `Download ZIP`**，解压到桌面任意文件夹。
+3. **双击启动**：打开解压后的文件夹，直接双击 **[`一键安装并启动.bat`](一键安装并启动.bat)**——脚本会自动创建隔离环境 `.venv`、自动安装依赖（国内网络受限时自动切换清华镜像源）并弹出工作台窗口；之后每次使用双击即秒开，全程无需敲命令。
+
+### 1. 开发者命令行安装（规则 + `antibody_bio v3` + 酶动力学 + 报告导出）
 ```powershell
 git clone https://github.com/jie4578/antibody-risk-assessment.git
 cd antibody-risk-assessment

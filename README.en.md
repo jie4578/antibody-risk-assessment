@@ -55,6 +55,12 @@ Combines **antibody bioinformatics (`IMGT` anchor segmentation, MW/NanoDrop ε�
 
 ## Quick Start
 
+**Zero-CLI Windows setup (no Git/terminal needed):**
+1. Install Python 3.10+ (3.12 recommended) from [python.org/downloads](https://www.python.org/downloads/) with **"Add python.exe to PATH"** checked.
+2. Click **`<> Code` → `Download ZIP`** on this page and extract the folder.
+3. Double-click **[`一键安装并启动.bat`](一键安装并启动.bat)** — it automatically creates `.venv`, installs `.[desktop]` (with automatic Tsinghua PyPI mirror fallback if needed), and launches the desktop workbench.
+
+**Developer CLI setup:**
 ```powershell
 git clone https://github.com/jie4578/antibody-risk-assessment.git
 cd antibody-risk-assessment

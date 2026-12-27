@@ -30,3 +30,6 @@ docs/protein_engineering/ANALYSIS_REQUIREMENTS.md text eol=lf
 protein_engineering/resources/phase0/ANALYSIS_REQUIREMENTS.md text eol=lf
 docs/PROTEIN_ENGINEERING_ROADMAP.md text eol=lf
 protein_engineering/resources/phase0/PROTEIN_ENGINEERING_ROADMAP.md text eol=lf
+# Windows batch launchers must preserve CRLF (including GitHub Download ZIP archives).
+*.bat text eol=crlf
+*.cmd text eol=crlf
