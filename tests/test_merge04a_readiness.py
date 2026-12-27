@@ -108,7 +108,7 @@ def test_same_prefix_titles_are_complete_safe_and_do_not_move_quote(window, tmp_
     window.resize(*size)
     window.show()
     window.nav.setCurrentRow(7)
-    window.research_workflow.tabs.setCurrentIndex(1)
+    window.workspace.show_tab(window.research_workflow.literature)
     from PySide6.QtWidgets import QApplication
     QApplication.processEvents()
     for row, title in enumerate(titles):

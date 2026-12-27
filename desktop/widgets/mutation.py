@@ -6,11 +6,17 @@ import sys
 
 from PySide6.QtCore import QThreadPool
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QAbstractItemView, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 
-from antibody_bio import ESM2MutationScorer, analyze_chain_v3
+from antibody_bio import (
+    ESM2MutationScorer,
+    analyze_chain_v3,
+    evaluate_combo_mutation,
+    export_synthesis_fasta,
+    export_synthesis_xlsx,
+)
 from core import CURRENT_RULE_VERSION, normalize_sequence, validate_sequence
-from desktop.bio_v3_adapter import actionable_liabilities, format_liability_choice, tier_zh
+from desktop.bio_v3_adapter import actionable_liabilities, flag_badge_zh, format_liability_choice, tier_zh
 from desktop.mutation_adapter import MutationComparison, compare_mutation
 from desktop.literature_context import mutation_risk_context
 from desktop.ml_adapter import DesktopMLService, STATUS_READY, build_mutation_pairs, compare_mutation_ml, sequence_hash, status_code, status_message
@@ -55,11 +61,137 @@ class MutationPage(QWidget):
         self.candidates = QTableWidget(0, len(self.CANDIDATE_COLUMNS)); self.candidates.setHorizontalHeaderLabels(self.CANDIDATE_COLUMNS)
         self.candidates.itemSelectionChanged.connect(self._candidate_selected)
         self._build_esm_llr_section()
+        self._build_combo_order_section()
         self._build_ml_section()
         form = QFormLayout(); form.addRow("抗体 ID", self.antibody_id); form.addRow("链", self.chain); form.addRow("VH 序列", self.vh_sequence); form.addRow("VL 序列", self.vl_sequence); form.addRow("突变", self.mutation)
         buttons = QHBoxLayout(); buttons.addWidget(self.simulate_button); buttons.addWidget(self.clear_button); buttons.addWidget(self.add_candidate_button)
-        layout = QVBoxLayout(self); layout.addLayout(form); layout.addLayout(buttons); layout.addWidget(self.message); layout.addWidget(QLabel("基线")); layout.addWidget(self.original_summary); layout.addWidget(QLabel("突变体")); layout.addWidget(self.mutant_summary); layout.addWidget(QLabel("比较")); layout.addWidget(self.comparison); layout.addWidget(self.warning); layout.addWidget(QLabel("已移除风险")); layout.addWidget(self.removed_table); layout.addWidget(self.find_removed_button); layout.addWidget(QLabel("新增风险")); layout.addWidget(self.added_table); layout.addWidget(self.find_added_button); layout.addWidget(QLabel("未变化风险")); layout.addWidget(self.unchanged_table); layout.addWidget(self.esm_llr_section); layout.addWidget(self.ml_section); layout.addWidget(QLabel("候选列表")); layout.addWidget(self.candidates)
+        layout = QVBoxLayout(self); layout.addLayout(form); layout.addLayout(buttons); layout.addWidget(self.message); layout.addWidget(QLabel("基线")); layout.addWidget(self.original_summary); layout.addWidget(QLabel("突变体")); layout.addWidget(self.mutant_summary); layout.addWidget(QLabel("比较")); layout.addWidget(self.comparison); layout.addWidget(self.warning); layout.addWidget(QLabel("已移除风险")); layout.addWidget(self.removed_table); layout.addWidget(self.find_removed_button); layout.addWidget(QLabel("新增风险")); layout.addWidget(self.added_table); layout.addWidget(self.find_added_button); layout.addWidget(QLabel("未变化风险")); layout.addWidget(self.unchanged_table); layout.addWidget(self.esm_llr_section); layout.addWidget(self.combo_order_section); layout.addWidget(self.ml_section); layout.addWidget(QLabel("候选列表")); layout.addWidget(self.candidates)
         self._set_result_controls(False); self._reset_ml_result(); self._refresh_v3_liability_choices()
+
+    def _build_combo_order_section(self):
+        self._combo_orders = []
+        self._last_combo = None
+        self.combo_order_section = QGroupBox("多点组合突变与基因合成下单表（v3 核对 + FASTA / Excel 导出）")
+        row_in = QHBoxLayout()
+        self.combo_input = QLineEdit()
+        self.combo_input.setPlaceholderText("支持多点组合，逗号或加号分隔，例如：N55S, D102E 或 N55S+M83L")
+        self.combo_eval_button = QPushButton("评估组合突变")
+        self.combo_add_button = QPushButton("加入合成下单清单")
+        self.combo_add_button.setEnabled(False)
+        self.export_fasta_button = QPushButton("导出合成 FASTA")
+        self.export_xlsx_button = QPushButton("导出合成核对表 (XLSX)")
+        self.export_fasta_button.setEnabled(False)
+        self.export_xlsx_button.setEnabled(False)
+        row_in.addWidget(self.combo_input, 1)
+        row_in.addWidget(self.combo_eval_button)
+        row_in.addWidget(self.combo_add_button)
+        row_in.addWidget(self.export_fasta_button)
+        row_in.addWidget(self.export_xlsx_button)
+
+        self.combo_status = QLabel("输入单点或多点组合突变，自动核对突变前后差异、v3 风险消长、MW/ε₂₈₀ 与临床红绿灯，避免送合成公司时手改错位。")
+        self.combo_status.setWordWrap(True)
+
+        self.combo_table = QTableWidget(0, 9)
+        self.combo_table.setHorizontalHeaderLabels([
+            "克隆名", "链", "突变组合", "逐位差异核对", "MW(Da)", "A280(0.1%)", "临床红绿灯", "移除/新增风险", "ΔpI / ΔQ",
+        ])
+        self.combo_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.combo_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.combo_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.combo_table.horizontalHeader().setStretchLastSection(True)
+        self.combo_table.setMinimumHeight(120)
+
+        self.combo_eval_button.clicked.connect(self.evaluate_combo)
+        self.combo_add_button.clicked.connect(self.add_combo_order)
+        self.export_fasta_button.clicked.connect(self.export_combo_fasta)
+        self.export_xlsx_button.clicked.connect(self.export_combo_xlsx)
+
+        lay = QVBoxLayout(self.combo_order_section)
+        lay.addLayout(row_in)
+        lay.addWidget(self.combo_status)
+        lay.addWidget(self.combo_table)
+
+    def _clear_combo_orders(self):
+        self._combo_orders = []
+        self._last_combo = None
+        if hasattr(self, "combo_table"):
+            self.combo_table.setRowCount(0)
+            self.combo_add_button.setEnabled(False)
+            self.export_fasta_button.setEnabled(False)
+            self.export_xlsx_button.setEnabled(False)
+            self.combo_status.setText("输入单点或多点组合突变，自动核对突变前后差异、v3 风险消长、MW/ε₂₈₀ 与临床红绿灯，避免送合成公司时手改错位。")
+
+    def evaluate_combo(self):
+        seq = normalize_sequence(self.sequence.toPlainText())
+        valid, err = validate_sequence(seq)
+        if not valid:
+            self.combo_status.setText(f"无法评估：当前链序列无效（{err}）")
+            return
+        spec = self.combo_input.text().strip().upper()
+        if not spec:
+            self.combo_status.setText("请输入组合突变（如 N55S, D102E）。")
+            return
+        chain = self.chain.currentData() if self.chain.currentData() in {"VH", "VL"} else "VH"
+        partner_raw = self.vl_sequence.toPlainText() if chain == "VH" else self.vh_sequence.toPlainText()
+        partner_norm = normalize_sequence(partner_raw)
+        partner = partner_norm if validate_sequence(partner_norm)[0] else ""
+        try:
+            res = evaluate_combo_mutation(seq, spec, chain=chain, partner_sequence=partner)
+        except ValueError as exc:
+            self._last_combo = None
+            self.combo_add_button.setEnabled(False)
+            self.combo_status.setText(f"组合突变无效：{exc}")
+            return
+        self._last_combo = res
+        self.combo_add_button.setEnabled(True)
+        flag_txt = f"{flag_badge_zh(res.clinical_flag_before)} → {flag_badge_zh(res.clinical_flag_after)}" if res.clinical_flag_after != "N/A" else "单链（填入配对链可看红绿灯）"
+        self.combo_status.setText(
+            f"核对通过 [{res.diff_verification}] | 移除风险 {len(res.removed_liabilities)} 项，新增 {len(res.added_liabilities)} 项 | "
+            f"MW={res.mutant_mw_da:.1f} Da, A280(0.1%)={res.mutant_abs_01:.3f} | ΔpI={res.delta_pi:+.2f}, ΔQ={res.delta_net_charge_ph74:+.2f} | 临床红绿灯：{flag_txt}"
+        )
+
+    def add_combo_order(self):
+        if self._last_combo is None:
+            return
+        res = self._last_combo
+        if any(c.diff_verification == res.diff_verification and c.chain == res.chain for c in self._combo_orders):
+            self.combo_status.setText("该组合突变已在合成下单清单中。")
+            return
+        self._combo_orders.append(res)
+        row = self.combo_table.rowCount()
+        self.combo_table.insertRow(row)
+        ab_id = self.antibody_id.text().strip() or "Antibody"
+        vals = (
+            f"{ab_id}_{'+'.join(res.mutations)}",
+            res.chain,
+            ", ".join(res.mutations),
+            res.diff_verification,
+            f"{res.mutant_mw_da:.1f}",
+            f"{res.mutant_abs_01:.3f}",
+            flag_badge_zh(res.clinical_flag_after),
+            f"-{len(res.removed_liabilities)} / +{len(res.added_liabilities)}",
+            f"{res.delta_pi:+.2f} / {res.delta_net_charge_ph74:+.2f}",
+        )
+        for col, v in enumerate(vals):
+            self.combo_table.setItem(row, col, QTableWidgetItem(v))
+        self.export_fasta_button.setEnabled(True)
+        self.export_xlsx_button.setEnabled(True)
+
+    def export_combo_fasta(self):
+        if not self._combo_orders:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "导出基因合成 FASTA", "synthesis_order.fasta", "FASTA 文件 (*.fasta *.fa)")
+        if path:
+            export_synthesis_fasta(self.antibody_id.text().strip() or "Antibody", self._combo_orders, path)
+            self.combo_status.setText(f"已导出合成 FASTA（含 WT 与 {len(self._combo_orders)} 条突变体）：{path}")
+
+    def export_combo_xlsx(self):
+        if not self._combo_orders:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "导出基因合成核对表", "synthesis_order.xlsx", "Excel 文件 (*.xlsx)")
+        if path:
+            export_synthesis_xlsx(self.antibody_id.text().strip() or "Antibody", self._combo_orders, path)
+            self.combo_status.setText(f"已导出零差错合成核对表（含 WT 基准与逐位差异核对）：{path}")
 
     def _build_esm_llr_section(self):
         self.esm_llr_section = QGroupBox("ESM2 零样本突变耐受度（LLR）与去风险饱和扫描（v3）")
@@ -507,11 +639,12 @@ class MutationPage(QWidget):
         baseline_vl = sequence if vl_sequence is None and canonical_chain == "VL" else (vl_sequence or "")
         self.antibody_id.blockSignals(True); self.vh_sequence.blockSignals(True); self.vl_sequence.blockSignals(True); self.chain.blockSignals(True)
         self.antibody_id.setText(str(antibody_id or "")); self.vh_sequence.setPlainText(str(baseline_vh or "")); self.vl_sequence.setPlainText(str(baseline_vl or "")); self.chain.setCurrentIndex(self.chain.findData(canonical_chain)); self._set_active_sequence_alias()
-        self.antibody_id.blockSignals(False); self.vh_sequence.blockSignals(False); self.vl_sequence.blockSignals(False); self.chain.blockSignals(False); self._invalidate_ml(); self._reset_results(); self._refresh_v3_liability_choices(); self.simulate_button.setEnabled(True)
+        self.antibody_id.blockSignals(False); self.vh_sequence.blockSignals(False); self.vl_sequence.blockSignals(False); self.chain.blockSignals(False); self._invalidate_ml(); self._reset_results(); self._clear_combo_orders(); self._refresh_v3_liability_choices(); self.simulate_button.setEnabled(True)
 
     def _baseline_edited(self):
         self._rule_generation += 1
         self._comparison = None; self._selected_candidate = None; self._candidates.clear(); self.candidates.setRowCount(0); self._reset_results()
+        self._clear_combo_orders()
         self._invalidate_ml()
         self._refresh_v3_liability_choices()
 

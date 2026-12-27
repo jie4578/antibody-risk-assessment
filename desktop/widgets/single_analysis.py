@@ -6,15 +6,20 @@ from datetime import datetime, timezone
 from typing import Any
 
 from PySide6.QtCore import QThreadPool, Signal, Qt
-from PySide6.QtWidgets import QFrame, QTabWidget, QScrollArea, QSizePolicy, QAbstractItemView, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPlainTextEdit
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QFileDialog, QFrame, QTabWidget, QScrollArea, QSizePolicy, QAbstractItemView, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QPlainTextEdit
 
+from antibody_bio import analyze_antibody_structure, assess_paired_v3
 from core import analyze_sequence, normalize_sequence, validate_sequence
 from scoring import compute_risk_score
 from desktop.bio_v3_adapter import (
     build_v3_case_snapshot,
     category_zh,
+    exposure_zh,
+    flag_badge_zh,
     format_biophysics_summary,
     format_segmentation_line,
+    format_structure_summary,
     run_v3_single_or_paired,
     severity_zh,
 )
@@ -139,11 +144,22 @@ class SingleAnalysisPage(QWidget):
         self._update_copilot_controls()
 
     def _build_v3_section(self):
-        self.v3_section = QGroupBox("抗体生信分析 v3（IMGT 锚点切分 + 理化面板 + 双链扩展风险）")
+        self._struct_worker = None
+        self._struct_generation = 0
+        self.v3_section = QGroupBox("抗体生信分析 v3（IMGT 切分 + MW/ε₂₈₀ + Jain 137 临床红绿灯 + 3D PDB 过滤）")
         self.v3_segmentation = QLabel("点击“分析”后自动识别 VH/VL 链型并切分 FR1–CDR3–FR4。")
         self.v3_segmentation.setWordWrap(True)
         self.v3_biophysics = QLabel("尚未运行抗体生信 v3 分析。")
         self.v3_biophysics.setWordWrap(True)
+
+        self.v3_clinical_table = QTableWidget(0, 5)
+        self.v3_clinical_table.setHorizontalHeaderLabels(["临床参照指标 (Jain 137)", "当前值", "临床百分位", "红绿灯", "参照范围与意义"])
+        self.v3_clinical_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.v3_clinical_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.v3_clinical_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.v3_clinical_table.horizontalHeader().setStretchLastSection(True)
+        self.v3_clinical_table.setMinimumHeight(145)
+
         self.v3_table = QTableWidget(0, 7)
         self.v3_table.setHorizontalHeaderLabels(["链", "位置", "基序", "类别", "区域", "严重度", "说明"])
         self.v3_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -151,14 +167,108 @@ class SingleAnalysisPage(QWidget):
         self.v3_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.v3_table.horizontalHeader().setStretchLastSection(True)
         self.v3_table.setMinimumHeight(160)
+
+        # 3D Structure (PDB / mmCIF) rSASA & Spatial SAP sub-box
+        self.struct_box = QGroupBox("3D 结构暴露度（rSASA）过滤与空间表面斑块（SAP）")
+        s_row = QHBoxLayout()
+        self.struct_import_button = QPushButton("导入 PDB / mmCIF 结构…")
+        self.struct_clear_button = QPushButton("清除结构")
+        self.struct_clear_button.setEnabled(False)
+        self.struct_import_button.clicked.connect(self.import_structure_file)
+        self.struct_clear_button.clicked.connect(self._clear_structure_output)
+        s_row.addWidget(self.struct_import_button)
+        s_row.addWidget(self.struct_clear_button)
+        s_row.addStretch()
+        self.struct_summary = QLabel("可选导入抗体晶体结构或 AlphaFold / ABodyBuilder2 预测结构（.pdb / .cif），自动计算 rSASA 过滤内部埋藏假阳性并计算 3D SAP 疏水/电荷斑块。")
+        self.struct_summary.setWordWrap(True)
+        self.struct_table = QTableWidget(0, 8)
+        self.struct_table.setHorizontalHeaderLabels(["链", "PDB位点", "基序", "类别", "区域", "rSASA", "暴露状态", "3D 优先级"])
+        self.struct_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.struct_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.struct_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.struct_table.horizontalHeader().setStretchLastSection(True)
+        self.struct_table.setMinimumHeight(140)
+        s_layout = QVBoxLayout(self.struct_box)
+        s_layout.addLayout(s_row)
+        s_layout.addWidget(self.struct_summary)
+        s_layout.addWidget(self.struct_table)
+
         layout = QVBoxLayout(self.v3_section)
         layout.addWidget(self.v3_segmentation)
         layout.addWidget(self.v3_biophysics)
+        layout.addWidget(QLabel("Jain 2017 临床抗体参照红绿灯（配对 VH + VL 时自动生成）"))
+        layout.addWidget(self.v3_clinical_table)
+        layout.addWidget(QLabel("双链扩展化学/PTM 风险清单（已自动排除结构保守 C23/C104 与 W41/W118）"))
         layout.addWidget(self.v3_table)
+        layout.addWidget(self.struct_box)
+
+    def _clear_structure_output(self):
+        self._struct_generation += 1
+        self.struct_summary.setText("可选导入抗体晶体结构或 AlphaFold / ABodyBuilder2 预测结构（.pdb / .cif），自动计算 rSASA 过滤内部埋藏假阳性并计算 3D SAP 疏水/电荷斑块。")
+        self.struct_table.setRowCount(0)
+        self.struct_clear_button.setEnabled(False)
+
+    def import_structure_file(self):
+        path, _ = QFileDialog.getOpenFileName(self, "选择抗体 3D 结构文件", "", "结构文件 (*.pdb *.ent *.cif *.mmcif)")
+        if path:
+            self.load_structure_path(path)
+
+    def load_structure_path(self, path: str):
+        if self._struct_worker is not None:
+            return
+        self._struct_generation += 1
+        token = self._struct_generation
+        self.struct_import_button.setEnabled(False)
+        self.struct_summary.setText("正在解析 3D 坐标并运行 Shrake–Rupley rSASA 与空间 SAP 计算…")
+        worker = Worker(analyze_antibody_structure, path)
+        self._struct_worker = worker
+        worker.signals.finished.connect(lambda res, t=token: self._structure_done(res, t))
+        worker.signals.error.connect(lambda msg, t=token: self._structure_error(msg, t))
+        self._ml_pool.start(worker)
+
+    def _structure_done(self, result, token):
+        self._struct_worker = None
+        self.struct_import_button.setEnabled(True)
+        if token != self._struct_generation:
+            return
+        self.struct_summary.setText(format_structure_summary(result))
+        self.struct_clear_button.setEnabled(True)
+        self.struct_table.setRowCount(0)
+        for item in result.liabilities_3d:
+            row = self.struct_table.rowCount()
+            self.struct_table.insertRow(row)
+            h = item.liability
+            vals = (
+                f"{h.chain}({item.pdb_chain})",
+                item.pdb_resnum,
+                h.motif,
+                category_zh(h.category),
+                h.region,
+                f"{item.rsasa:.1%}",
+                exposure_zh(item.exposure),
+                item.priority_3d,
+            )
+            bg = (
+                QColor(255, 238, 232) if item.exposure == "exposed" and h.in_cdr
+                else (QColor(238, 245, 238) if item.exposure == "buried" else None)
+            )
+            for col, val in enumerate(vals):
+                cell = QTableWidgetItem(str(val))
+                if bg is not None:
+                    cell.setBackground(bg)
+                self.struct_table.setItem(row, col, cell)
+
+    def _structure_error(self, message: str, token):
+        self._struct_worker = None
+        self.struct_import_button.setEnabled(True)
+        if token != self._struct_generation:
+            return
+        self.struct_summary.setText("3D 结构分析失败：" + sanitize_error(str(message)))
 
     def _clear_v3_output(self):
         self.v3_segmentation.setText("点击“分析”后自动识别 VH/VL 链型并切分 FR1–CDR3–FR4。")
         self.v3_biophysics.setText("尚未运行抗体生信 v3 分析。")
+        self.v3_clinical_table.setRowCount(0)
         self.v3_table.setRowCount(0)
 
     def _update_v3_output(self, vh_seq: str, vl_seq: str):
@@ -172,6 +282,22 @@ class SingleAnalysisPage(QWidget):
             lines.append(format_segmentation_line("VL", paired.vl))
         self.v3_segmentation.setText("\n".join(lines))
         self.v3_biophysics.setText(format_biophysics_summary(vh_an, paired))
+        self.v3_clinical_table.setRowCount(0)
+        if paired is not None:
+            assess = assess_paired_v3(paired)
+            for m in assess.metrics:
+                row = self.v3_clinical_table.rowCount()
+                self.v3_clinical_table.insertRow(row)
+                val_txt = f"{m.value:.3g} {m.unit}".strip() if m.value == m.value else "-"
+                vals = (m.label_zh, val_txt, f"P{m.percentile_approx}", flag_badge_zh(m.flag), f"{m.clinical_range} | {m.note}")
+                bg = (
+                    QColor(235, 248, 238) if m.flag == "GREEN"
+                    else (QColor(255, 248, 225) if m.flag == "AMBER" else QColor(255, 232, 230))
+                )
+                for col, v in enumerate(vals):
+                    cell = QTableWidgetItem(str(v))
+                    cell.setBackground(bg)
+                    self.v3_clinical_table.setItem(row, col, cell)
         self.v3_table.setRowCount(0)
         for hit in hits:
             row = self.v3_table.rowCount()

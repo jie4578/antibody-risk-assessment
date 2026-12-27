@@ -10,8 +10,8 @@ from uuid import uuid4
 from PySide6.QtCore import QThread,QThreadPool, Qt, QUrl, Slot
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox,
-    QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QTableWidget,
-    QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
+    QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QSizePolicy,
+    QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from desktop.protein_operations import OperationWorker
 from desktop.workers import sanitize_error
@@ -20,6 +20,7 @@ from protein_engineering.resources import DOCUMENTS, TABLE_LABELS, document_text
 from protein_engineering.schema import SPECS
 from protein_engineering.storage import ProteinStore, default_database_path
 from protein_engineering.storage import ProteinStore as _ProteinStoreType
+from .protein_express_kinetics import ExpressKineticsPanel
 from .protein_initial_rate import InitialRatePanel
 from .protein_mm_fit import MMFitPanel
 
@@ -96,44 +97,70 @@ class ProteinEngineeringPage(QWidget):
         self._records = []
         self._preview_controls = []
         root = QVBoxLayout(self)
-        root.addWidget(_label("蛋白质工程（Protein Engineering）— 独立研究模块"))
-        root.addWidget(_label("可用：A/B 数据基础、B.1 审计、C.1 初始速率与 C.2A 显式条件拟合/本地报告。C.2A 需 SciPy/NumPy；冻结安装包依赖另待验收。Phase 0 真实数据尚未验收。"))
-        root.addWidget(_label("不使用抗体风险分数或 ESM2/HIC 模型评估酶。不训练、不联网。条件参数区间、真实数据 Monte Carlo、WT 比较、AI 验证、结构映射与 DBTL 未接入本界面。"))
+        subtitle = _label(
+            "酶动力学分析工作区：默认进入「快速湿实验动力学」（免建库，支持 96 孔板、kcat/Km、WT 倍数对比与 95% 剖面似然区间）；"
+            "需要原始文件 SHA256 建档或 C.1 / C.2A 严格审计时，请切换到「严格审计台账」。"
+        )
+        subtitle.setObjectName("scopeNote")
+        root.addWidget(subtitle)
+
+        self.tabs = QTabWidget()
+        self.tabs.setUsesScrollButtons(True)
+        root.addWidget(self.tabs)
+
+        # Tab 0 (Default landing): Low-friction wet-lab kinetics
+        self.express_panel = ExpressKineticsPanel(self)
+        self.tabs.addTab(self.express_panel, "快速湿实验动力学")
+
+        # Tab 1: Audit-grade SQLite provenance + C.1 / C.2A pipeline
+        self.audit_page = QWidget()
+        audit_root = QVBoxLayout(self.audit_page)
         path_row = QHBoxLayout()
         self.database_path = QLineEdit(str(default_database_path()))
+        self.database_path.setMinimumWidth(0)
         self.database_path.setToolTip("默认位于用户数据目录。打开页面不会创建数据库；点击打开后才初始化/迁移。")
-        self.open_database_button = QPushButton("打开 / 初始化本地数据库")
         self.choose_database_button = QPushButton("选择现有库")
+        self.open_database_button = QPushButton("打开 / 初始化库")
+        path_row.addWidget(QLabel("本地库"))
         path_row.addWidget(self.database_path, 1)
         path_row.addWidget(self.choose_database_button)
         path_row.addWidget(self.open_database_button)
-        root.addLayout(path_row)
-        self.status = _label("尚未打开数据库。请先确认本地路径，再点击打开。首次使用数据库为空，不预置虚构实验。")
-        root.addWidget(self.status)
-        self.tabs = QTabWidget()
-        root.addWidget(self.tabs)
+        audit_root.addLayout(path_row)
+
+        self.status = _label("尚未打开数据库。点击「打开 / 初始化库」后可建档导入或运行 C.1 / C.2A 严格审计；不预置虚构实验。")
+        self.status.setObjectName("scopeNote")
+        audit_root.addWidget(self.status)
+
+        self.audit_tabs = QTabWidget()
+        self.audit_tabs.setUsesScrollButtons(True)
+        audit_root.addWidget(self.audit_tabs)
         self.forms = {}
         self._build_intake()
         self._build_sequences()
         self._build_experiments()
         self.rate_panel = InitialRatePanel(self)
-        self.tabs.addTab(self.rate_panel, "酶学分析（C.1）")
+        self.audit_tabs.addTab(self.rate_panel, "初始速率 (C.1)")
         self.mm_panel = MMFitPanel(self)
-        self.tabs.addTab(self.mm_panel, "Michaelis–Menten（C.2A）")
-        for name, message in PLANNED:
-            page = QWidget()
-            layout = QVBoxLayout(page)
-            layout.addWidget(_label(message))
-            layout.addStretch()
-            self.tabs.addTab(page, name + "（规划中）")
-        viewer = QGroupBox("已保存记录 / 溯源（只读）")
-        layout = QVBoxLayout(viewer)
+        self.audit_tabs.addTab(self.mm_panel, "米氏拟合 (C.2A)")
+
+        # Collapsible provenance record browser (hidden until toggled or DB opened)
+        toggle_row = QHBoxLayout()
+        self.viewer_toggle = QPushButton("展开已保存记录 / 溯源（只读）")
+        self.viewer_toggle.setCheckable(True)
+        self.viewer_toggle.setChecked(False)
+        toggle_row.addWidget(self.viewer_toggle)
+        toggle_row.addStretch()
+        audit_root.addLayout(toggle_row)
+
+        self.viewer_box = QGroupBox("已保存记录 / 溯源（只读）")
+        layout = QVBoxLayout(self.viewer_box)
         top = QHBoxLayout()
         self.view_kind = QComboBox()
+        self.view_kind.setMinimumWidth(0)
         for kind, text in TABLE_LABELS.items():
             self.view_kind.addItem(text, kind)
         self.refresh_button = QPushButton("刷新记录")
-        self.export_button = QPushButton("导出私有数据快照（含原件）")
+        self.export_button = QPushButton("导出私有快照")
         self.refresh_button.setEnabled(False)
         self.count_label = _label("记录数：尚未读取")
         top.addWidget(self.view_kind)
@@ -145,15 +172,20 @@ class ProteinEngineeringPage(QWidget):
         self.record_table.setHorizontalHeaderLabels(["记录 ID", "身份 / 指标", "序列 SHA256", "来源文件", "原工作表 / 行"])
         self.record_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.record_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.record_table.setMaximumHeight(190)
+        self.record_table.setMaximumHeight(180)
         layout.addWidget(self.record_table)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
         self.details.setPlaceholderText("选中记录可查看规范字段、原始字段和计算的文件 SHA256；预测不会当作实测值。")
-        self.details.setMaximumHeight(180)
+        self.details.setMaximumHeight(160)
         layout.addWidget(self.details)
-        root.addWidget(viewer)
-        root.addStretch()
+        self.viewer_box.setVisible(False)
+        audit_root.addWidget(self.viewer_box)
+        audit_root.addStretch()
+
+        self.tabs.addTab(self.audit_page, "严格审计台账（SQLite · C.1 / C.2A）")
+        root.addStretch(1)
+
         self.choose_database_button.clicked.connect(self.choose_database)
         self.open_database_button.clicked.connect(self.open_database)
         self.database_path.textEdited.connect(self._database_changed)
@@ -161,19 +193,39 @@ class ProteinEngineeringPage(QWidget):
         self.export_button.clicked.connect(self.export_snapshot)
         self.view_kind.currentIndexChanged.connect(lambda _: self.refresh() if self.store and not self._busy else None)
         self.record_table.itemSelectionChanged.connect(self._show_selected)
+        self.viewer_toggle.toggled.connect(self._toggle_viewer)
+        self.audit_tabs.currentChanged.connect(self._fit_current_tab)
         self.tabs.currentChanged.connect(self._fit_current_tab)
         self._fit_current_tab()
         self._set_busy(False)
 
+    def _toggle_viewer(self, checked: bool):
+        self.viewer_box.setVisible(checked)
+        self.viewer_toggle.setText("收起已保存记录 / 溯源（只读）" if checked else "展开已保存记录 / 溯源（只读）")
+        self._fit_current_tab()
+
+    def _widget_content_height(self, widget, width: int) -> int:
+        if widget is None:
+            return 160
+        if isinstance(widget, QTabWidget):
+            inner_h = self._widget_content_height(widget.currentWidget(), max(240, width - 12))
+            return max(160, inner_h + widget.tabBar().sizeHint().height() + 16)
+        layout = widget.layout()
+        if layout is None:
+            return max(160, widget.sizeHint().height())
+        return layout.heightForWidth(width) if layout.hasHeightForWidth() else layout.sizeHint().height()
+
     def _fit_current_tab(self, *_):
-        # QTabWidget otherwise allocates every tab the tallest form's height,
-        # hiding the intake controls/record browser behind large empty regions.
         if not hasattr(self, "tabs") or self.tabs.currentWidget() is None:
             return
-        layout = self.tabs.currentWidget().layout()
-        width = max(250, self.tabs.width() - 12)
-        height = layout.heightForWidth(width) if layout.hasHeightForWidth() else layout.sizeHint().height()
-        target = max(160, height + self.tabs.tabBar().sizeHint().height() + 16)
+        width = max(250, self.tabs.width() - 24)
+        if hasattr(self, "audit_tabs") and self.audit_tabs.currentWidget() is not None:
+            audit_h = self._widget_content_height(self.audit_tabs.currentWidget(), max(240, width - 16))
+            audit_target = max(160, audit_h + self.audit_tabs.tabBar().sizeHint().height() + 16)
+            if self.audit_tabs.height() != audit_target:
+                self.audit_tabs.setFixedHeight(audit_target)
+        height = self._widget_content_height(self.tabs.currentWidget(), width)
+        target = max(240, height + self.tabs.tabBar().sizeHint().height() + 20)
         if self.tabs.height() != target:
             self.tabs.setFixedHeight(target)
 
@@ -184,12 +236,14 @@ class ProteinEngineeringPage(QWidget):
     def _build_intake(self):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.addWidget(_label("数据接入：先导入靶标 → 变体 → 样品 → 批次，再导入实测/预测记录。导入前预览；失败整批回滚，原件不改写。仅支持规范 UTF-8 CSV/.xlsx；每文件 ≤25 MiB、每表 ≤10,000 行。"))
+        layout.addWidget(_label("数据接入：按「靶标 → 变体 → 样品 → 批次」顺序导入 CSV/XLSX；导入前校验并预览，失败整批回滚，原件不改写。"))
         row = QHBoxLayout()
         self.template_kind = QComboBox()
+        self.template_kind.setMinimumWidth(0)
+        self.template_kind.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         for kind, text in TABLE_LABELS.items():
             self.template_kind.addItem(text, kind)
-        self.save_template_button = QPushButton("保存空白 CSV 模板")
+        self.save_template_button = QPushButton("保存 CSV 模板")
         self.open_template_button = QPushButton("打开模板副本")
         row.addWidget(self.template_kind, 1)
         row.addWidget(self.save_template_button)
@@ -197,19 +251,24 @@ class ProteinEngineeringPage(QWidget):
         layout.addLayout(row)
         row = QHBoxLayout()
         self.document_kind = QComboBox()
+        self.document_kind.setMinimumWidth(0)
+        self.document_kind.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.document_kind.addItems(DOCUMENTS)
-        self.document_button = QPushButton("阅读接入文档 / 实现状态")
+        self.document_button = QPushButton("阅读接入文档")
         row.addWidget(self.document_kind, 1)
         row.addWidget(self.document_button)
         layout.addLayout(row)
         row = QHBoxLayout()
         self.import_kind = QComboBox()
+        self.import_kind.setMinimumWidth(0)
         for kind, text in TABLE_LABELS.items():
             self.import_kind.addItem(text, kind)
         self.input_path = QLineEdit()
+        self.input_path.setMinimumWidth(0)
         self.input_path.setReadOnly(True)
-        self.choose_input_button = QPushButton("选择 CSV / XLSX")
+        self.choose_input_button = QPushButton("选择 CSV/XLSX")
         self.sheet = QComboBox()
+        self.sheet.setMinimumWidth(72)
         row.addWidget(self.import_kind)
         row.addWidget(self.input_path, 1)
         row.addWidget(self.choose_input_button)
@@ -224,7 +283,7 @@ class ProteinEngineeringPage(QWidget):
         layout.addLayout(row)
         self.preview_text = QPlainTextEdit()
         self.preview_text.setReadOnly(True)
-        self.preview_text.setMaximumHeight(180)
+        self.preview_text.setMaximumHeight(160)
         layout.addWidget(self.preview_text)
         layout.addStretch()
         self._preview_controls = [self.import_kind, self.choose_input_button, self.sheet, self.preview_button]
@@ -237,27 +296,27 @@ class ProteinEngineeringPage(QWidget):
         self.import_kind.currentIndexChanged.connect(self._invalidate_preview)
         self.sheet.currentIndexChanged.connect(self._invalidate_preview)
         self.input_path.textChanged.connect(self._invalidate_preview)
-        self.tabs.addTab(page, "数据接入")
+        self.audit_tabs.addTab(page, "数据接入")
 
     def _build_sequences(self):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.addWidget(_label("建档保存原始序列及独立规范序列哈希；相同序列的不同 ID 保留。尚未实现参考序列比对、突变编号核实或功能预测。"))
+        layout.addWidget(_label("建档保存原始序列及独立规范序列哈希；相同序列的不同 ID 保留。"))
         for kind in ("enzyme_targets", "protein_variants"):
             form = RecordForm(kind, self.save_manual)
             self.forms[kind] = form
             layout.addWidget(form)
-        self.tabs.addTab(page, "蛋白序列管理")
+        self.audit_tabs.addTab(page, "蛋白序列管理")
 
     def _build_experiments(self):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.addWidget(_label("样品与实验批次建档。原始时间序列、实验报告值和预测可分别导入；缺失值保持缺失，不自动校准、补零或拟合。更多条件字段使用完整模板导入。"))
+        layout.addWidget(_label("样品与实验批次建档。原始时间序列、实验报告值和预测可分别导入；缺失值保持缺失，不自动补零。"))
         for kind in ("samples", "experiment_batches"):
             form = RecordForm(kind, self.save_manual)
             self.forms[kind] = form
             layout.addWidget(form)
-        self.tabs.addTab(page, "实验数据管理")
+        self.audit_tabs.addTab(page, "实验数据管理")
 
     def _set_busy(self, busy):
         self._busy = busy
@@ -391,7 +450,8 @@ class ProteinEngineeringPage(QWidget):
             self.rate_panel.reset()
             self.mm_panel.reset()
             self._invalidate_preview()
-            self.status.setText("本地数据库已打开；原件保留。C.1 分析需显式选择序列、区间和校正，不自动计算。")
+            self.viewer_toggle.setChecked(True)
+            self.status.setText("本地数据库已打开；原件保留。C.1 / C.2A 严格分析需显式选择序列与区间。")
             self._set_busy(False)
             self.refresh()
         self._run(lambda: ProteinStore(path), opened,task_type='OPEN_DATABASE',input_snapshot={'path':path})

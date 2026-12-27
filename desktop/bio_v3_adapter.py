@@ -6,10 +6,13 @@ from typing import List, Optional, Tuple
 
 from antibody_bio import (
     ChainAnalysisV3,
+    ClinicalAssessment,
     LiabilityHit,
     PairedAntibodyAnalysisV3,
+    StructureAnalysis3D,
     analyze_antibody_v3,
     analyze_chain_v3,
+    assess_paired_v3,
 )
 
 CATEGORY_ZH = {
@@ -72,37 +75,86 @@ def format_segmentation_line(label: str, analysis: ChainAnalysisV3) -> str:
     return f"{label}（{len(seg.sequence)} aa，{chain_desc}）：" + " | ".join(parts)
 
 
+FLAG_BADGE_ZH = {
+    "GREEN": "🟢 常规",
+    "AMBER": "🟡 边缘",
+    "RED": "🔴 红灯",
+    "N/A": "-",
+}
+
+EXPOSURE_ZH = {
+    "exposed": "表面暴露",
+    "partial": "部分暴露",
+    "buried": "内部埋藏",
+}
+
+
+def flag_badge_zh(code: str) -> str:
+    return FLAG_BADGE_ZH.get(code, code)
+
+
+def exposure_zh(code: str) -> str:
+    return EXPOSURE_ZH.get(code, code)
+
+
 def format_biophysics_summary(
     vh_analysis: Optional[ChainAnalysisV3],
     paired: Optional[PairedAntibodyAnalysisV3],
 ) -> str:
     if paired is not None:
         bp = paired.biophysics
+        cl = assess_paired_v3(paired)
         return (
-            f"配对 Fv（{bp.fv_length} aa）：理论 pI = {bp.fv_pi:.2f} | "
-            f"净电荷(pH 7.4 / 6.0) = {bp.fv_net_charge_ph74:+.2f} / {bp.fv_net_charge_ph60:+.2f} | "
+            f"配对 Fv（{bp.fv_length} aa）：MW = {bp.fv_mw_da / 1000:.2f} kDa ({bp.fv_mw_da:.0f} Da) | "
+            f"ε₂₈₀ = {bp.fv_ext_coeff_280:.0f} M⁻¹cm⁻¹ | NanoDrop A280(0.1%) = {bp.fv_abs_01_percent:.3f}\n"
+            f"理论 pI = {bp.fv_pi:.2f} | 净电荷(pH 7.4 / 6.0) = {bp.fv_net_charge_ph74:+.2f} / {bp.fv_net_charge_ph60:+.2f} | "
             f"FvCSP(pH 7.4) = {bp.fv_csp_ph74:+.2f}\n"
             f"IMGT CDR 总长 = {bp.total_cdr_length} aa（CDR-H3={bp.cdr_h3_length}, CDR-L3={bp.cdr_l3_length}） | "
             f"CDR 芳香族(F/W/Y) = {bp.cdr_aromatic_count} ({bp.cdr_aromatic_fraction:.1%}) | "
-            f"CDR 净电荷 = {bp.cdr_net_charge_ph74:+.2f} | CDR GRAVY = {bp.cdr_gravy:+.3f}"
+            f"CDR 净电荷 = {bp.cdr_net_charge_ph74:+.2f} | CDR GRAVY = {bp.cdr_gravy:+.3f}\n"
+            f"{cl.summary_zh}"
         )
     if vh_analysis is not None:
         bp = vh_analysis.biophysics
+        chem = (
+            f"MW = {bp.mw_da / 1000:.2f} kDa ({bp.mw_da:.0f} Da) | "
+            f"ε₂₈₀ = {bp.ext_coeff_280:.0f} M⁻¹cm⁻¹ | A280(0.1%) = {bp.abs_01_percent:.3f}"
+        )
         if vh_analysis.segmentation.segmented:
             return (
-                f"单链（{bp.length} aa，{CHAIN_TYPE_ZH.get(bp.chain_type, bp.chain_type)}）："
+                f"单链（{bp.length} aa，{CHAIN_TYPE_ZH.get(bp.chain_type, bp.chain_type)}）：{chem}\n"
                 f"理论 pI = {bp.pi:.2f} | 净电荷(pH 7.4 / 6.0) = {bp.net_charge_ph74:+.2f} / {bp.net_charge_ph60:+.2f} | "
                 f"GRAVY = {bp.gravy:+.3f}\n"
                 f"IMGT CDR 总长 = {bp.cdr_length} aa（CDR3={bp.cdr3_length}） | "
                 f"CDR 净电荷 = {bp.cdr_net_charge_ph74:+.2f} | CDR 芳香族占比 = {bp.cdr_aromatic_fraction:.1%} | "
-                f"CDR GRAVY = {bp.cdr_gravy:+.3f}（填入 VL 可查看完整配对 Fv 理化指标）"
+                f"CDR GRAVY = {bp.cdr_gravy:+.3f}（填入 VL 可解锁完整 Fv 指标与 Jain 137 临床红绿灯）"
             )
         return (
-            f"单链（{bp.length} aa）：理论 pI = {bp.pi:.2f} | "
-            f"净电荷(pH 7.4 / 6.0) = {bp.net_charge_ph74:+.2f} / {bp.net_charge_ph60:+.2f} | "
+            f"单链（{bp.length} aa）：{chem}\n"
+            f"理论 pI = {bp.pi:.2f} | 净电荷(pH 7.4 / 6.0) = {bp.net_charge_ph74:+.2f} / {bp.net_charge_ph60:+.2f} | "
             f"GRAVY = {bp.gravy:+.3f}（未匹配 IMGT 锚点，无 CDR 细分指标）"
         )
     return "尚未运行抗体生信 v3 分析。"
+
+
+def format_structure_summary(s3d: StructureAnalysis3D) -> str:
+    hotspots = "、".join(
+        f"{r.chain_id}:{r.aa}{r.pdb_resnum}({r.region}, SAP={r.sap_score:+.2f})"
+        for r in s3d.top_sap_hotspots[:3]
+    )
+    lines = [
+        f"结构文件：{s3d.source_name} | 自动检出链：VH={s3d.vh_pdb_chain or '-'} / VL={s3d.vl_pdb_chain or '-'} | "
+        f"Fv 残基 {s3d.residue_count} aa（{s3d.atom_count} 重原子）",
+        f"3D 表面疏水斑块（SAP, 5Å）：CDR 正 SAP 总和 = {s3d.cdr_positive_sap_sum:.2f} | "
+        f"最强热点 = {s3d.cdr_max_sap_residue} ({s3d.cdr_max_sap:+.2f})",
+        f"3D 表面电荷斑块（10Å）：CDR 最大正电斑块 = {s3d.cdr_max_pos_charge_patch:+.2f} | "
+        f"最大负电斑块 = {s3d.cdr_min_neg_charge_patch:+.2f}",
+        f"1D 风险 3D 过滤结果：表面暴露（高优先）{s3d.exposed_liability_count} 项 | "
+        f"内部埋藏（疑似 1D 假阳性）{s3d.buried_liability_count} 项 | Top 疏水热点：{hotspots}",
+    ]
+    if s3d.warnings:
+        lines.append("提示：" + "；".join(s3d.warnings))
+    return "\n".join(lines)
 
 
 def run_v3_single_or_paired(

@@ -109,8 +109,8 @@ class MainWindow(QMainWindow):
         selected = getattr(self.literature, "_selected", None)
         state["literature_evidence"] = [selected] if selected is not None else []
         return state
-    def _open_single(self, antibody_id, sequence):
-        self.single.set_input(antibody_id, sequence, analyze=True)
+    def _open_single(self, antibody_id, sequence, vl_sequence=None):
+        self.single.set_input(antibody_id, sequence, analyze=True, vl_sequence=vl_sequence)
         self.nav.setCurrentRow(0)
     def _open_mutation(self, antibody_id, sequence, chain="Unspecified", vl_sequence=None):
         if vl_sequence is not None:

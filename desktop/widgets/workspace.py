@@ -100,14 +100,10 @@ class Workspace(QWidget):
             item.setToolTip(f"{item.text()}   Ctrl+{i+1}")
             self.bind(f"Ctrl+{i+1}", lambda row=i: nav.setCurrentRow(row))
         column.addWidget(nav, 1)
-        for text, page, key in (("项目资料库", self.flow.project, "Ctrl+L"),
-                                ("项目问答", self.flow.project.questions, "Ctrl+J")):
-            quick = QPushButton(text + "    " + key)
-            quick.setObjectName("overview")
-            quick.clicked.connect(lambda checked=False, tab=page: self.show_tab(tab))
-            self.bind(key, lambda tab=page: self.show_tab(tab))
-            column.addWidget(quick)
-        self.overview = QPushButton("案例概览    Ctrl+K")
+        # Keep Ctrl+L and Ctrl+J shortcuts active without cluttering the rail with duplicate buttons.
+        self.bind("Ctrl+L", lambda: self.show_tab(self.flow.project))
+        self.bind("Ctrl+J", lambda: self.show_tab(self.flow.project.questions))
+        self.overview = QPushButton("案例与报告  Ctrl+K")
         self.overview.setObjectName("overview")
         self.overview.clicked.connect(self.show_case)
         column.addWidget(self.overview)
@@ -178,7 +174,11 @@ class Workspace(QWidget):
         self.show_tab(self.flow.case)
 
     def show_tab(self, tab):
-        self.flow.tabs.setCurrentWidget(tab)
+        if self.flow.tabs.indexOf(tab) >= 0:
+            self.flow.tabs.setCurrentWidget(tab)
+        elif hasattr(self.flow, "external_tabs") and self.flow.external_tabs.indexOf(tab) >= 0:
+            self.flow.tabs.setCurrentWidget(self.flow.external_container)
+            self.flow.external_tabs.setCurrentWidget(tab)
         self.window.nav.setCurrentRow(7)
         scroll = self.window.content_scroll
         scroll.verticalScrollBar().setValue(0)
@@ -299,7 +299,7 @@ STYLE = """
 #workspace QGroupBox {background: white; border: 1px solid #dce4ed; border-radius: 7px; margin-top: 9px; padding-top: 11px; color:#153653; font-weight:bold;}
 #workspace QGroupBox::title {subcontrol-origin: margin; left: 12px; padding: 0 4px; background: white;}
 #workspace QTabWidget::pane {background: #fff; border: 1px solid #dae3ed; border-radius: 5px;}
-#workspace QTabBar::tab {background: #e8eef5; color: #445f75; border-bottom: 3px solid transparent; padding: 7px 13px;}
+#workspace QTabBar::tab {background: #e8eef5; color: #445f75; border-bottom: 3px solid transparent; padding: 6px 10px;}
 #workspace QTabBar::tab:selected {background: #fff; color: #056864; border-bottom: 3px solid #07817c; font-weight: bold;}
 #workspace QTabBar::tab:hover {background: #e2f4f2;}
 #workspace QMenu {background: white; color: #1e3850; border: 1px solid #d6e1eb; padding: 5px;}

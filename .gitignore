@@ -88,4 +88,6 @@ protein-private-snapshot*.json
 /manual_acceptance.csv.xlsx
 /pytest-of-*/
 /*pytest-cache/
+/antibody_risk_download_*/
+/torchinductor_*/
 /*.lnk

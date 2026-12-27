@@ -2,9 +2,7 @@
 
 **面向抗体可开发性与蛋白质工程的本地优先科研工作台**（`5.0.0rc2` 本地候选版）
 
-**交接案例**　双击根目录的“启动科研工作台”，按 Ctrl+O 打开案例，再按 Ctrl+L 进项目资料库。选中已收录条目后点“核对原件”，可以比较搬迁或改名后的文件。遇到差异可点“记入笔记”，按 Ctrl+Shift+S 另存副本，再导出报告。详见[交接步骤](docs/V5.0.md)和[验证记录](docs/V5.0-handoff.md)。
-
-将**抗体序列生信（IMGT 锚点自动切分 + Fv 理化面板）**、**ESM2 零样本突变耐受度与去风险扫描**、**跨数据集防泄漏科学验证**、**酶动力学统计拟合**以及**文献证据、案例留存与多格式报告**整合进同一个 PySide6 桌面工作台。定位为科研决策辅助工具，不替代湿实验验证，不用于临床诊断。
+将**抗体序列生信（IMGT 锚点切分、MW/NanoDrop ε₂₈₀、Jain 137 临床红绿灯与 3D 结构 rSASA/SAP）**、**批量克隆聚类与湿实验 2D Lead 筛选**、**ESM2 零样本突变去风险与多点组合合成下单**、**跨数据集防泄漏科学验证**、**快速 96 孔板与严格审计酶动力学拟合**以及**文献证据、案例留存与多格式报告**整合进同一个 PySide6 桌面工作台。定位为科研决策辅助工具，不替代湿实验验证，不用于临床诊断。
 
 [English](README.en.md) · [作品集与面试深挖](docs/product/PROJECT_PORTFOLIO.md) · [中文手册](docs/product/USER_GUIDE_ZH_CN.md) · [V5.0 使用说明](docs/V5.0.md) · [系统架构](docs/product/SYSTEM_ARCHITECTURE.md)
 
@@ -17,7 +15,9 @@
 ### 1. 抗体生信引擎 v3（[`antibody_bio/`](antibody_bio/)）—— 从 1D 字符串扫描到真实临床生物物理信号
 * **零外部 C 依赖的 IMGT 保守锚点切分**（[`numbering.py`](antibody_bio/numbering.py)）：利用免疫球蛋白可变区保守锚点（`C23 / W41 / C104 / W118-F118`）自动识别 `VH / Vκ / Vλ` 并切分 7 区（`FR1–CDR1–FR2–CDR2–FR3–CDR3–FR4`），适配任意长度 CDR-H3 及鼠源/嵌合/J 区突变抗体（如 olaratumab `WDQGT`、seribantumab `YYCC`）。
   * **切分实测**：Jain 2017 全部 137 个临床抗体（274 条链）**切分率 100%（274/274）且 VH / Vκ / Vλ 分类 100%**；AIntibody 2026（686 组唯一配对 = 1,372 条链）切分率 **99.4%（VH）/ 100%（VL）**，与官方标注逐残基一致率 99.7%–100%。
-* **确定性 Fv 理化面板与双链扩展风险**（[`biophysics.py`](antibody_bio/biophysics.py)、[`liabilities.py`](antibody_bio/liabilities.py)）：计算理论 pI、pH 7.4/6.0 净电荷、Sharma 电荷对称参数（FvCSP）、CDR 芳香族占比、Kyte–Doolittle GRAVY、CDR-H3 长度；排除结构必需锚点 `C23/C104` 与 `W41/W118` 后，精准检出真正有 CMC 工艺风险的**游离半胱氨酸**（如司库奇尤单抗 CDR-L3 `C97`）、**非保守色氨酸氧化**、`DP` 酸水解、重叠 N-糖基化与脱酰胺/异构化。
+* **确定性 Fv 理化面板、湿实验定量参数与离线临床红绿灯**（[`biophysics.py`](antibody_bio/biophysics.py)、[`liabilities.py`](antibody_bio/liabilities.py)、[`clinical_ref.py`](antibody_bio/clinical_ref.py)）：自动输出日常蛋白纯化所需的精确**分子量（MW，Da/kDa）**、**NanoDrop 摩尔消光系数（ε₂₈₀）**与 **`A280 (0.1% = 1 mg/mL)`**（Pace et al. 1995），以及理论 pI、pH 7.4/6.0 净电荷、FvCSP、CDR 芳香族占比、GRAVY 与 CDR-H3 长度；基于 **Jain 2017 全部 137 个临床抗体**离线经验分位数自动标注 TAP 风格 **🟢/🟡/🔴 临床参考红绿灯**与硬性 CMC 红灯（排除锚点 `C23/C104/W41/W118` 后的游离半胱氨酸、CDR N-糖基化、非保守色氨酸氧化、`DP` 酸水解等）。
+* **纯 Python+NumPy 3D 结构 rSASA 去假阳性与空间 SAP**（[`structure_3d.py`](antibody_bio/structure_3d.py)）：直接导入 AlphaFold3 / IgFold / ABodyBuilder2 / RCSB 的 **PDB 或 mmCIF** 文件，零 C 依赖自动识别 VH/VL 链，用向量化 Shrake–Rupley 球面采样计算原子/残基 **rSASA（Tien 2013）**——自动将内核埋藏（`rSASA < 10%`）的 1D 风险降级以过滤假阳性，并计算 **5Å 空间疏水聚集倾向（SAP）**与 **10Å CDR 表面电荷斑块**。
+* **批量克隆聚类、湿实验表征合并与交互式 2D Lead 筛选**（[`clonotype.py`](antibody_bio/clonotype.py)、[`lead_scatter.py`](desktop/widgets/lead_scatter.py)）：按 CDR-H3 长度与 **≥80% 一致性**自动归并克隆家族与标记 100% 重复克隆（在 Jain 137 上零配置检出 4 对真实临床姊妹抗体：`bevacizumab/ranibizumab`、`muromonab/teplizumab`、`rituximab/veltuzumab`、`siltuximab/sirukumab`）；支持模糊克隆 ID 合并外部湿实验数据表（Titer/SEC/Tm/HIC/ELISA/KD），在原生 2D 散点图上按临床红绿灯着色交互选 Lead，并导出筛选 Excel 与一键双链送单条分析。
 * **公开临床数据实证对比（零 ML 训练，见 [`examples/benchmark_v1_vs_v3.py`](examples/benchmark_v1_vs_v3.py)）**：
 
 | 数据集与实测终点 | 旧版固定下标基线 (`frozen_v1`) | 新版 `antibody_bio v3`（纯生物物理特征） |
@@ -30,6 +30,7 @@
 * **“进化模型 + 化学规则”双层拦截高分陷阱**（见 [`examples/demo_esm2_mutation_scoring.py`](examples/demo_esm2_mutation_scoring.py)）：
   * 曲妥珠单抗 CDR-H2 `NG@55-56` 扫描中，自动推荐干净且高耐受替代（`N55S +2.713`、`N55T +1.652`、`N55Q -0.425`），同时**自动拦截纯 ESM2 高分但引入新化学风险的陷阱**：如 `N55D`（LLR=+1.664，但引入 `DG` 高危异构化）、`G56S`（引入 `NS` 脱酰胺）、`G56N`（引入 `NYT` 糖基化）。
   * 司库奇尤单抗 CDR-L3 游离 `C97` 扫描中，ESM2 直接识别其为进化异常残基，推荐回归经典结构残基 `C97L (+5.244) / I / V / F / P`。
+* **多点组合突变设计、独立 Diff 核对与零差错合成下单导出**（[`combo_mutation.py`](antibody_bio/combo_mutation.py)）：支持单条输入多点组合突变（如 `N55S, D102E` 或 `N55S+M83L`），自动执行 WT→Mut 独立逐残基 Diff 反向校验、组合后理化/临床红绿灯对比，并一键导出带校验标签的基因合成 **FASTA** 与 **Excel 下单表**。
 * **真实突变体零样本评测（AIntibody Challenge 1，相对 Parental）**：在 1–5 点近亲突变体（N=53）上，零样本 `total_LLR` 与实测抗原亲和力 `-log10(KD)` 达 **Spearman ρ = +0.496（p = 1.6×10⁻⁴）**；同时如实观察到高 LLR 伴随 HIC 疏水性轻微上升（ρ=+0.328），印证了结合理化/化学风险联合过滤的必要性。
 
 ### 3. 反数据泄漏的 ML 基准与跨来源外部盲测（[`validation/`](validation/README.md)）
@@ -37,7 +38,9 @@
 * **诚实暴露近亲泄漏与外部泛化衰减**：相似性审计揭示 AIntibody 测试集中 **84/95 样本与训练集最小序列一致性 ≥ 0.90**；随后在零精确重叠的独立跨来源数据集 **GDPa3（N=79）** 上一次性锁盲实测（[`PHASE8C_HIC_EXTERNAL_VALIDATION_RESULT.md`](validation/external_developability/PHASE8C_HIC_EXTERNAL_VALIDATION_RESULT.md)），HIC 排序相关性降为 **Spearman ρ = 0.231901（95% bootstrap CI `[0.005418, 0.437591]`）**。该结果明确界定冻结模型**不具备 `family-independent` 泛化能力**，已标记为观察态且不用于反向调参。
 
 ### 4. 酶动力学统计底座 + 现代化科研桌面工作台（[`protein_engineering/`](protein_engineering/)、[`desktop/`](desktop/)）
-* **酶动力学计算**：SQLite v3 溯源建档、C.1 显式窗口初始速率与 QC、C.2A 解析 Jacobian 米氏拟合（极端底物覆盖下即使 $R^2=1$ 亦拒绝伪参数，见 [C.2A 文档](docs/protein_engineering/PHASE_C2A_MM_IMPLEMENTATION.md)）以及 C.2B 剖面似然区间与可辨识性诊断 API（[`mm_uncertainty.py`](protein_engineering/mm_uncertainty.py)）。
+* **双轨酶动力学分析**：
+  * **快速湿实验动力学面板**（[`express_kinetics.py`](protein_engineering/express_kinetics.py)、[`protein_express_kinetics.py`](desktop/widgets/protein_express_kinetics.py)）：面向日常酶标仪实验，支持 TSV/CSV 粘贴或 **96 孔板读数+布局矩阵直接导入**，自动识别并剔除 `<LOQ` / `OVRFLW` 截尾值；支持米氏方程（含 **Wilks $\chi^2(1)$ 95% 剖面似然非对称置信区间**）、**底物抑制（$K_i$）**与 **Hill 协同模型（$n_H$）**；自动换算精准 $k_{\text{cat}}\ (\text{s}^{-1})$ 与 $k_{\text{cat}}/K_m\ (\text{M}^{-1}\text{s}^{-1})$、Mutant vs WT 倍数对比、原生双图（拟合曲线 + 催化效率柱状图）及 Excel 导出。
+  * **严格审计建档管线**：SQLite v3 溯源建档、C.1 显式窗口初始速率与 QC、C.2A 解析 Jacobian 米氏拟合（极端底物覆盖下即使 $R^2=1$ 亦拒绝伪参数，见 [C.2A 文档](docs/protein_engineering/PHASE_C2A_MM_IMPLEMENTATION.md)）以及 C.2B 剖面似然可辨识性 API（[`mm_uncertainty.py`](protein_engineering/mm_uncertainty.py)）。
 * **全链路桌面工程**：PySide6 8 页工作台 + 快捷键导航、Europe PMC/PubMed 真实检索与防幻觉引用校验、只读对接 BioLab 与本地文献批次、隐私安全的 `.biocase.json` 案例留存（不落盘原始完整序列），支持导出 **Word、Excel 证据台账、离线组会 HTML 幻灯片、Markdown**（均已打通 `antibody_bio v3` 切分与理化结果）。
 
 ![蛋白质工程 C.2A 拟合与残差](docs/product/images/kinetics.jpg)
@@ -61,14 +64,14 @@ flowchart LR
 
 | 页面 | 核心能力 | 说明与边界 |
 | :--- | :--- | :--- |
-| **1. 单条分析** | 5 标签页聚合：基线规则、**抗体生信 v3（IMGT 双链切分 + Fv 理化 + 扩展风险）**、可选 ML、科研摘要、受控 AI 解读 | 历史基线表保留固定下标以兼容旧基准；v3 自动执行 VH/VL IMGT 切分与理化计算 |
-| **2. 批量分析** | CSV / XLSX / FASTA 批量解析、列映射、链推断与导出 | 适用于候选库快速初筛 |
-| **3. 突变** | 规则突变模拟、**ESM2 零样本 LLR 进化耐受度**、**高危位点 19 种替代一键去风险扫描（双击填入）**、可选配对 ML 比较 | LLR 反映进化/折叠耐受度，不含抗原结构，需结合湿实验验证亲和力 |
+| **1. 单条分析** | 5 标签页聚合：基线规则、**抗体生信 v3（IMGT 双链切分 + MW/NanoDrop ε₂₈₀ + Jain 137 临床红绿灯 + 3D PDB/mmCIF rSASA & SAP）**、可选 ML、科研摘要、受控 AI 解读 | 历史基线表保留固定下标以兼容旧基准；v3 自动执行 IMGT 切分与理化计算，可按需加载 PDB/mmCIF 做 3D 表面暴露降噪 |
+| **2. 批量分析** | 基线扫描、**v3 克隆家族聚类（CDR-H3 ≥80%）与临床红绿灯筛选**、**湿实验表征数据模糊合并 + 2D Lead 交互散点图**、筛选 Excel 导出与双链送单条 | 适用于多克隆初筛与合并实测 Titer/SEC/Tm/HIC/KD 做 Lead 排序 |
+| **3. 突变** | 规则突变模拟、**ESM2 零样本 LLR 与 19 种替代去风险扫描**、**多点组合突变独立 Diff 核对与合成下单 FASTA/Excel 导出**、可选配对 ML 比较 | LLR 反映进化/折叠耐受度，不含抗原结构，需结合湿实验验证亲和力 |
 | **4. 文献** | Europe PMC / PubMed 在线检索、相关性标注与引用校验 | 联网检索，带本地 SQLite 缓存 |
 | **5. AI 助手** | 基于确定性摘要的可控解释（支持 DeepSeek / OpenAI / Ollama / Mock） | 默认不发送完整 VH/VL 原始序列；不替代人工决策 |
 | **6. 设置** | Provider 配置、本地密钥管理、可选冻结 ML 部署检查 | 不默认下载权重或触发训练 |
-| **7. 蛋白质工程** | SQLite v3 建档、C.1 初始速率、C.2A 米氏条件拟合、曲线/残差与报告 | C.2B 剖面似然区间目前为 Python API；Phase 0 真实酶数据待接入 |
-| **8. 科研工作流** | 案例概览、项目资料库索引、项目问答、BioLab/文献只读接入、Word/Excel/HTML/MD 导出 | 跨项目采用只读结果合同，保持独立运行环境 |
+| **7. 蛋白质工程** | SQLite v3 建档、C.1 初始速率、C.2A 严格审计米氏拟合、**快速湿实验动力学（96 孔板导入 / $K_i$ / Hill / $k_{\text{cat}}$ / 剖面似然 CI / WT 对比）** | 快速湿实验面板免建库即贴即算；严格审计管线保留完整 SQLite 溯源 |
+| **8. 科研工作流** | 案例概览、项目资料库与原件核对（[V5.0 说明](docs/V5.0.md)）、项目问答、BioLab/文献只读接入、Word/Excel/HTML/MD 导出 | 跨项目采用只读结果合同；支持 Ctrl+O 打开案例、Ctrl+L 核对原件与交接验证 |
 
 ---
 

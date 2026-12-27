@@ -36,6 +36,51 @@ KYTE_DOOLITTLE: Dict[str, float] = {
 AROMATIC_AA = frozenset("FWY")
 HYDROPHOBIC_AA = frozenset("AILMFVWY")
 
+# Average isotopic residue masses (Da, ExPASy ProtParam standard, dehydrated)
+RESIDUE_MASS_DA: Dict[str, float] = {
+    "A": 71.0788, "R": 156.1875, "N": 114.1038, "D": 115.0886, "C": 103.1388,
+    "E": 129.1155, "Q": 128.1307, "G": 57.0519,  "H": 137.1411, "I": 113.1594,
+    "L": 113.1594, "K": 128.1741, "M": 131.1926, "F": 147.1766, "P": 97.1167,
+    "S": 87.0782,  "T": 101.1051, "W": 186.2132, "Y": 163.1760, "V": 99.1326,
+}
+WATER_MASS_DA = 18.01528
+DISULFIDE_H2_MASS_DA = 2.01588
+
+
+def molecular_weight(sequence: str, *, disulfide_bonds: int = 0) -> float:
+    """Theoretical average molecular weight in Daltons (ExPASy ProtParam formula)."""
+    seq = str(sequence or "").strip().upper()
+    if not seq:
+        return float("nan")
+    mass = sum(RESIDUE_MASS_DA[aa] for aa in seq if aa in RESIDUE_MASS_DA) + WATER_MASS_DA
+    if disulfide_bonds > 0:
+        mass -= disulfide_bonds * DISULFIDE_H2_MASS_DA
+    return round(mass, 2)
+
+
+def extinction_coefficient_280(sequence: str, *, disulfide_bonds: int = 0) -> float:
+    """Molar extinction coefficient at 280 nm in water (Pace et al., 1995; M^-1 cm^-1).
+
+    Matches ExPASy ProtParam / NanoDrop standard:
+        eps_280 = n_W * 5500 + n_Y * 1490 + n_disulfide_bonds * 125
+    """
+    seq = str(sequence or "").strip().upper()
+    if not seq:
+        return 0.0
+    n_w = seq.count("W")
+    n_y = seq.count("Y")
+    n_ss = min(max(0, int(disulfide_bonds)), seq.count("C") // 2)
+    return float(n_w * 5500 + n_y * 1490 + n_ss * 125)
+
+
+def abs_01_percent_280(sequence: str, *, disulfide_bonds: int = 0) -> float:
+    """Absorbance of a 0.1% (1 mg/mL) solution at 280 nm (L g^-1 cm^-1) for NanoDrop."""
+    mw = molecular_weight(sequence, disulfide_bonds=disulfide_bonds)
+    if not mw or mw != mw:
+        return float("nan")
+    eps = extinction_coefficient_280(sequence, disulfide_bonds=disulfide_bonds)
+    return round(eps / mw, 3)
+
 
 def net_charge(sequence: str, ph: float = 7.4, *, include_termini: bool = True, disulfide_cys: int = 0) -> float:
     """Calculate net electrical charge of a peptide/domain at a given pH.
@@ -150,6 +195,9 @@ class ChainBiophysics:
     cdr_aromatic_fraction: float
     cdr_max_hydro_patch5: float
     cdr_max_pos_patch5: int
+    mw_da: float = 0.0
+    ext_coeff_280: float = 0.0
+    abs_01_percent: float = 0.0
 
     def to_dict(self) -> Dict[str, object]:
         return asdict(self)
@@ -180,6 +228,9 @@ class PairedFvBiophysics:
     cdr_max_pos_patch5: int
     vh: ChainBiophysics
     vl: ChainBiophysics
+    fv_mw_da: float = 0.0
+    fv_ext_coeff_280: float = 0.0
+    fv_abs_01_percent: float = 0.0
 
     def to_dict(self) -> Dict[str, object]:
         return asdict(self)
@@ -189,6 +240,7 @@ def compute_chain_biophysics(seg: ChainSegmentation) -> ChainBiophysics:
     """Compute biophysical properties for a single segmented V-domain."""
     seq = seg.sequence
     disulfide = 2 if seg.segmented else 0
+    n_ss = 1 if seg.segmented else 0
     cdrs = [seg.region_seq("CDR1"), seg.region_seq("CDR2"), seg.region_seq("CDR3")]
     cdr_concat = "".join(cdrs)
     cdr3 = seg.region_seq("CDR3")
@@ -210,6 +262,10 @@ def compute_chain_biophysics(seg: ChainSegmentation) -> ChainBiophysics:
         cdr_hydro5 = float("nan")
         cdr_pos5 = 0
 
+    mw = molecular_weight(seq, disulfide_bonds=n_ss)
+    eps = extinction_coefficient_280(seq, disulfide_bonds=n_ss)
+    a01 = round(eps / mw, 3) if mw and mw == mw else float("nan")
+
     return ChainBiophysics(
         chain_type=seg.chain_type,
         length=len(seq),
@@ -226,6 +282,9 @@ def compute_chain_biophysics(seg: ChainSegmentation) -> ChainBiophysics:
         cdr_aromatic_fraction=cdr_aro,
         cdr_max_hydro_patch5=cdr_hydro5,
         cdr_max_pos_patch5=cdr_pos5,
+        mw_da=mw,
+        ext_coeff_280=eps,
+        abs_01_percent=a01,
     )
 
 
@@ -283,6 +342,10 @@ def compute_paired_biophysics(vh_seg: ChainSegmentation, vl_seg: ChainSegmentati
         cdr_hydro5 = float("nan")
         cdr_pos5 = 0
 
+    fv_mw = round(vh_bp.mw_da + vl_bp.mw_da, 2)
+    fv_eps = round(vh_bp.ext_coeff_280 + vl_bp.ext_coeff_280, 1)
+    fv_a01 = round(fv_eps / fv_mw, 3) if fv_mw and fv_mw == fv_mw else float("nan")
+
     return PairedFvBiophysics(
         fv_length=len(fv_seq),
         fv_pi=fv_pi,
@@ -305,4 +368,7 @@ def compute_paired_biophysics(vh_seg: ChainSegmentation, vl_seg: ChainSegmentati
         cdr_max_pos_patch5=cdr_pos5,
         vh=vh_bp,
         vl=vl_bp,
+        fv_mw_da=fv_mw,
+        fv_ext_coeff_280=fv_eps,
+        fv_abs_01_percent=fv_a01,
     )
