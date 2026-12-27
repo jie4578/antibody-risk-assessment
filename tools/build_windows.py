@@ -232,14 +232,14 @@ def main():
     if not output.is_relative_to(ROOT / "dist"):
         parser.error("Output must be under repository dist/")
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    if version != "5.0.0rc2":
-        parser.error("This reviewed installer definition is for 5.0.0rc2 only; review stable naming and gates separately")
+    if version not in {"5.0.0", "5.0.0rc2"}:
+        parser.error("This reviewed installer definition is for 5.0.0 / 5.0.0rc2 only; review naming and gates separately")
     output.mkdir(parents=True, exist_ok=True)
     snapshot_dir = output / "source"
     source_hashes = snapshot(snapshot_dir)
     resources = output / "resources"; resources.mkdir()
     (resources / "VERSION.txt").write_text(version, encoding="ascii")
-    numeric = tuple(map(int, version.replace("rc", ".").split(".")))
+    numeric = (tuple(map(int, version.replace("rc", ".").split("."))) + (0, 0, 0, 0))[:4]
     (resources / "version_info.txt").write_text(
         f"VSVersionInfo(ffi=FixedFileInfo(filevers={numeric},prodvers={numeric},mask=0x3f,flags=0x2,OS=0x40004,fileType=0x1,subtype=0x0,date=(0,0)),"
         "kids=[StringFileInfo([StringTable('040904B0',[StringStruct('FileDescription','BioResearch Workbench - Release Candidate'),"

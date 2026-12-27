@@ -1,5 +1,10 @@
 # BioResearch Workbench
 
+[![CI](https://github.com/jie4578/antibody-risk-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/jie4578/antibody-risk-assessment/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jie4578/antibody-risk-assessment?color=087772)](https://github.com/jie4578/antibody-risk-assessment/releases)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **面向抗体可开发性与蛋白质工程的本地优先科研工作台**（`v5.0.0`）
 
 将**抗体序列生信（IMGT 锚点切分、MW/NanoDrop ε₂₈₀、Jain 137 临床红绿灯与 3D 结构 rSASA/SAP）**、**批量克隆聚类与湿实验 2D Lead 筛选**、**ESM2 零样本突变去风险与多点组合合成下单**、**跨数据集防泄漏科学验证**、**快速 96 孔板与严格审计酶动力学拟合**以及**文献证据、案例留存与多格式报告**整合进同一个 PySide6 桌面工作台。定位为科研决策辅助工具，不替代湿实验验证，不用于临床诊断。

@@ -165,7 +165,7 @@ def test_docx_extra_and_base_dependency_contract():
     assert all("python-docx>=1.2.0,<2" in array(extra)
                for extra in ("desktop","all"))
     assert "python-docx" not in (ROOT/"requirements.txt").read_text(encoding="utf-8")
-    assert re.search(r'^version = "5\.0\.0rc2"$',text,re.M)
+    assert re.search(r'^version = "5\.0\.0"$',text,re.M)
 
 
 def test_ci_scientific_scope_and_permissions_are_unchanged():

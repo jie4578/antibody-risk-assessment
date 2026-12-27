@@ -1,5 +1,10 @@
 # BioResearch Workbench
 
+[![CI](https://github.com/jie4578/antibody-risk-assessment/actions/workflows/ci.yml/badge.svg)](https://github.com/jie4578/antibody-risk-assessment/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jie4578/antibody-risk-assessment?color=087772)](https://github.com/jie4578/antibody-risk-assessment/releases)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Local-first research workbench for antibody developability and protein engineering** (`v5.0.0`)
 
 Combines **antibody bioinformatics (`IMGT` anchor segmentation, MW/NanoDrop ε₂₈₀, offline Jain 137 clinical traffic lights, pure-Python 3D PDB/mmCIF rSASA & SAP)**, **batch CDR-H3 clonotyping with wet-lab assay merging & interactive 2D lead scatter**, **zero-shot `ESM2-150M` mutation de-risking & combo synthesis order export**, **leakage-audited ML benchmarks**, **express 96-well & audit-grade enzyme kinetics fitting**, and **traceable multi-format report exports** inside a single PySide6 desktop application. Built for research decision support, not clinical diagnosis or wet-lab replacement.
