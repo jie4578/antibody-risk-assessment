@@ -65,10 +65,11 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m desktop.main
 ```
 
-Run tests:
+Run tests (install `dev` extra for `pytest`):
 ```powershell
-python -m pytest -q
-python -m pytest validation/tests -q
+.\.venv\Scripts\python.exe -m pip install ".[desktop,dev]"
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest validation/tests -q
 ```
 
 ## Scientific Scope & License

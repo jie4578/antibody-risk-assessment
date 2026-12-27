@@ -120,10 +120,11 @@ python examples/benchmark_v1_vs_v3.py
 python examples/demo_esm2_mutation_scoring.py
 ```
 
-### 4. 运行自动化测试
+### 4. 运行自动化测试（需安装 `dev` 测试依赖）
 ```powershell
-python -m pytest -q
-python -m pytest validation/tests -q
+.\.venv\Scripts\python.exe -m pip install ".[desktop,dev]"
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest validation/tests -q
 ```
 
 ---
